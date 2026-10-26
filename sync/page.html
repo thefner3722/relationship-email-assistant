@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Email assistant</title>
+<style>
+:root{--bg:#0f0f11;--rail:#131315;--panel:#18181b;--panel2:#1f1f23;--ink:#ececef;--mute:#9d9da8;--line:#26262b;--accent:#6c83ff;--soft:#1c2036;--ok:#74d6a4;--okbg:#14301f;--warn:#f0c15a;--warnbg:#332b12;--err:#f4a0a0;--errbg:#3a1c1c}
+*{box-sizing:border-box}
+html,body{height:100%}
+*{scrollbar-width:thin;scrollbar-color:#2e2e36 transparent}::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:#2e2e36;border-radius:8px;border:2px solid transparent;background-clip:content-box}::-webkit-scrollbar-thumb:hover{background:#44444e;background-clip:content-box}::-webkit-scrollbar-corner{background:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{display:grid;grid-template-columns:200px 330px minmax(0,1fr);height:100vh;transition:grid-template-columns .28s ease}
+#app.wr{grid-template-columns:200px 44px minmax(0,1fr)}
+#app.wr #listcol{overflow:hidden;cursor:pointer}#app.wr #listcol>*{opacity:0;pointer-events:none}#app.wr #listcol:hover{background:var(--rail)}
+@media (max-width:1100px){#app{grid-template-columns:170px 270px minmax(0,1fr)}#app.wr{grid-template-columns:170px 44px minmax(0,1fr)}}
+.col{min-height:0;overflow:hidden}
+/* tree */
+#rail{background:var(--rail);border-right:1px solid var(--line);padding:18px 10px 12px;display:flex;flex-direction:column;overflow:auto}
+.brand{font-weight:650;padding:0 10px 12px;display:flex;align-items:center;gap:9px}.brand:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--accent)}
+#q{width:100%;background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:7px 11px;margin:0 0 10px;font-size:13px}#q:focus{outline:none;border-color:var(--accent)}
+.f{display:flex;align-items:center;gap:7px;width:100%;text-align:left;background:none;border:0;color:#c9c9d0;padding:6px 10px;border-radius:7px;cursor:pointer;font-size:13.5px}
+.f:hover{background:var(--panel)}.f.on{background:var(--soft);color:#fff}
+.f .ch{width:9px;font-size:9px;color:var(--mute);transition:transform .12s;flex:none}.f.open .ch{transform:rotate(90deg)}
+.f .n{margin-left:auto;font-size:12px;color:var(--mute)}
+.f.d1{padding-left:24px}.f.d2{padding-left:38px}.f.d3{padding-left:52px}
+.f.dim{color:var(--mute)}
+.sp{flex:1}
+.railfoot{padding:10px 10px 0;font-size:11.5px;color:var(--mute)}
+.railfoot select{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:1px 4px}
+.sync{display:flex;align-items:flex-start;gap:7px;margin-top:8px}.sync i{width:7px;height:7px;border-radius:50%;background:var(--mute);flex:none;margin-top:6px}
+.sync.busy i{background:var(--accent);animation:pulse 1.2s infinite}.sync.ok i{background:var(--ok)}.sync.bad i{background:var(--err)}.sync.bad{color:var(--err)}
+@keyframes pulse{50%{opacity:.25}}
+/* list */
+#listcol{background:var(--bg);border-right:1px solid var(--line);overflow:auto}
+.lh{position:sticky;top:0;background:var(--bg);z-index:2;padding:18px 18px 10px;border-bottom:1px solid var(--line)}
+.lh h3{margin:0;font-size:16px;font-weight:650;letter-spacing:-.01em}.lh div{font-size:12px;color:var(--mute)}
+.row{display:block;padding:11px 18px;border-left:2px solid transparent;border-bottom:1px solid var(--line);cursor:pointer}
+.row:hover{background:#141417}.row.on{background:var(--soft);border-left-color:var(--accent)}
+.row .t{display:flex;gap:8px;align-items:baseline}.row b{font-weight:600;font-size:13.5px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .pv{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.row .cnt{font-size:11px;color:var(--mute);background:var(--panel2);border-radius:999px;padding:0 7px;line-height:17px;flex:none}.row .d{font-size:11.5px;color:var(--mute)}.row .s{font-size:13px;color:#c9c9d0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .st{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:6px;vertical-align:middle}.row .st.saved{background:var(--ok)}
+.empty{color:var(--mute);padding:22px 18px;font-size:13px}
+/* thread */
+#center,#center.col{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);overflow:hidden;background:var(--bg);transition:grid-template-columns .28s ease}
+#center[data-focus=reply],#center[data-focus=assist]{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+#center[data-focus=reply] textarea#body{min-height:22vh}
+#center[data-focus=assist] #reply .card{opacity:.7}
+#center[data-focus=assist] textarea#body{max-height:16vh;min-height:40px;transition:height .2s}
+#readpane,#writepane{transition:opacity .2s}#center:not([data-focus=read]) #readpane{opacity:.8}
+.pane{overflow:auto;min-height:0}#writepane{border-left:1px solid var(--line);background:var(--rail)}
+.plabel{position:sticky;top:0;z-index:3;background:inherit;padding:14px 28px 6px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);font-weight:650}
+#readpane .plabel{background:var(--bg)}#writepane .plabel{color:var(--accent)}
+@media (max-width:1250px){#center,#center.col{display:block;overflow:auto}.pane{overflow:visible}#writepane{border-left:0;border-top:1px solid var(--line)}}
+.hero{margin:auto;text-align:center;color:var(--mute)}.hero b{display:block;color:var(--ink);font-size:17px;margin-bottom:4px}
+.th{padding:6px 28px 10px;flex:none}.th h1{margin:0 0 3px;font-size:21px;letter-spacing:-.02em;line-height:1.25}.th div{color:var(--mute);font-size:13px}
+#msgs{padding:0 28px 0;max-height:208px;overflow-y:auto;overscroll-behavior:contain}#msgs.big{max-height:62vh}
+#mtool{padding:4px 28px 6px;border-bottom:1px solid var(--line);font-size:12px;color:var(--accent);cursor:pointer;user-select:none}#mtool:hover{text-decoration:underline}
+#open{padding:0 28px 40px}
+.old{border-left:2px solid transparent;padding-left:8px;margin-left:-10px}.old.on{color:var(--ink);background:var(--soft);border-left-color:var(--accent)}
+.openlbl{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);padding:12px 0 0}
+.old{display:flex;gap:12px;align-items:center;padding:9px 0 9px 8px;border-bottom:1px solid var(--line);cursor:pointer;color:var(--mute);font-size:13px}
+.old:hover{color:var(--ink)}.old b{width:96px;flex:none;color:var(--ink);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.old span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.old i{font-style:normal;font-size:12px}
+.msg{padding:16px 0;border-bottom:1px solid var(--line)}.msg.flash{background:var(--soft);border-radius:10px}
+.who{display:flex;align-items:center;gap:11px}.who .nm{font-weight:600}.who .ad{color:var(--mute);font-size:12.5px;margin-left:6px}.who .dt{margin-left:auto;color:var(--mute);font-size:12.5px}
+.av{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:650;font-size:12.5px;color:#fff;flex:none}
+.msg pre{white-space:pre-wrap;font:inherit;font-size:15px;line-height:1.65;margin:12px 0 0 41px}
+.mailbox{margin:12px 0 0 41px;border-radius:10px;overflow:hidden;background:#0e0e10}
+iframe.mailframe{display:block;width:100%;border:0;height:120px;background:#0e0e10}
+.note{margin:8px 0 0 41px;color:var(--mute);font-size:12px}
+.imgs{color:var(--mute);font-size:12px;margin:8px 0 0 41px;cursor:pointer;text-decoration:underline;display:inline-block}
+#reply{flex:none;padding:0}
+#dock{padding:4px 24px 40px}
+#minbar{display:none;flex:none;gap:10px;align-items:center;padding:9px 40px;border-bottom:1px solid var(--line);cursor:pointer;color:var(--mute);font-size:13px}
+#minbar b{color:var(--ink);font-weight:600;flex:none}#minbar span{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+textarea#body{min-height:96px}
+#assist{display:flex;flex-direction:column;padding:14px 0 0}
+@media (min-width:1251px){#writepane{display:flex;flex-direction:column;overflow:hidden}#dock{flex:1;min-height:0;display:flex;flex-direction:column;padding:4px 24px 14px}#reply{flex:none}#assist{flex:1;min-height:0}#chat{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain}.pills,.ask{flex:none}}
+.th a{cursor:pointer;text-decoration:underline}
+.card{background:var(--panel);border:1px solid #2c2c33;border-radius:14px;padding:10px 16px}
+.card .to{color:var(--mute);font-size:12.5px}
+textarea#body{width:100%;background:transparent;border:0;resize:none;min-height:40px;max-height:34vh;font-size:15px;line-height:1.65;padding:4px 0}textarea#body:focus{outline:none}
+.bar{display:flex;gap:8px;align-items:center;margin-top:6px;flex-wrap:wrap}.bar button.b{white-space:nowrap;padding:7px 12px}.bar .hint{white-space:nowrap}
+.hint{font-size:11.5px;color:var(--mute)}
+button.b{background:var(--panel2);border:1px solid var(--line);color:var(--ink);padding:7px 15px;border-radius:9px;cursor:pointer;font-weight:550;font-size:13px}
+button.b:hover{background:#27272d}button.b.p{background:var(--accent);border-color:var(--accent);color:#fff}button.b.p:hover{filter:brightness(1.1)}
+button.b.g{background:none;border-color:transparent;color:var(--mute)}button.b.g:hover{color:var(--ink)}
+button:disabled{opacity:.45;cursor:wait}
+.confirm{display:flex;align-items:center;gap:10px;flex-wrap:wrap;color:var(--warn);background:var(--warnbg);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:13px}
+/* assistant */
+.ah{display:flex;align-items:center;gap:8px;font-weight:650;margin-bottom:8px}.ah .l{margin-left:auto;font-weight:450;font-size:12px;color:var(--mute);cursor:pointer;text-decoration:underline}
+#chat{display:flex;flex-direction:column;gap:10px;padding:4px 0 8px}
+.bub{max-width:94%;padding:9px 13px;border-radius:13px;font-size:13.5px;white-space:pre-wrap}
+.bub.user{align-self:flex-end;background:var(--soft)}.bub.assistant{align-self:flex-start;background:var(--panel2)}
+.to{padding:0 28px 8px;font-size:12px;color:var(--mute);background:var(--rail)}.to b{color:var(--ink);font-weight:600}
+.chg{align-self:stretch;white-space:pre-wrap;font-size:13px;line-height:1.55;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 13px}.chg del{color:#e88;text-decoration:line-through}.chg ins{color:#8fd19e;text-decoration:none;background:rgba(80,200,120,.13)}
+.bub .lk a{font-size:12px;color:#9aa8ff;cursor:pointer;margin-right:12px}.bub .lk a:hover{text-decoration:underline}
+.chip{margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--soft);color:#cfcfd6;font-size:11px}.chip.ok{background:#17331f;color:#8fd19e}.chip.off{background:#33291a;color:#e3b86a}
+.dr{border-left:3px solid #6b7cff}.dr .h{font-size:13px;color:var(--ink);background:rgba(107,124,255,.10);margin:-11px -13px 8px;padding:8px 13px;border-radius:0 12px 0 0}.dr .dn{color:#aab4ff;text-transform:uppercase;letter-spacing:.05em;font-size:11.5px}.dr .dt{font-weight:600}
+.sep{align-self:stretch;font-size:11.5px;color:var(--mute);text-align:center;margin:8px 0 2px;border-top:1px solid var(--line);padding-top:8px}
+.er{padding:2px 0}.dsc{margin-left:22px;font-size:12px;color:#9aa8ff;cursor:pointer}.dsc:hover{text-decoration:underline}
+.disc{display:flex;flex-direction:column;align-items:stretch;margin:6px 0 10px 22px;padding:8px 10px;border-left:2px solid #4a56b8;background:rgba(107,124,255,.07);border-radius:0 8px 8px 0;font-size:12.5px}
+.dm{padding:3px 0;line-height:1.45}.dm.user{align-self:flex-end;max-width:85%;text-align:right;background:#2a2f55;color:#e6e8ff;border-radius:12px 12px 2px 12px;padding:5px 10px;margin:4px 0}.sug{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:4px 10px;margin:6px 0;padding:6px 9px;border:1px solid #2c3566;border-radius:10px;background:var(--panel)}.sug.cur{border-color:#4a8f5c}.sug .sl{font-size:11px;color:var(--mute);min-width:18px}.sug .ed{min-width:0;font-size:13.5px;line-height:1.5}.sug .sa{display:flex;align-items:center;gap:10px;margin:0}.sug .sa a{font-size:12px;color:#9aa8ff;cursor:pointer}.sug .b{padding:2px 10px;font-size:12px;border-radius:8px;font-weight:500}.dm.more{grid-column:2/-1;color:#cfcfd6;margin-top:2px}
+.dchips{margin:6px 0}.dchips a{margin-right:10px;font-size:12px;color:#9aa8ff;cursor:pointer}.dask{display:flex;gap:6px}.dask input{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12.5px;min-width:0}.dask button{border:0;background:var(--accent);color:#fff;border-radius:8px;width:28px;cursor:pointer}
+.pv{font-size:12.5px;color:var(--mute);margin-top:4px;line-height:1.45}
+.dr.cur{border-color:#4a56b8}.dr .c{max-height:110px}
+.dr{align-self:stretch;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 13px}
+.dr .h{font-size:11.5px;color:var(--mute);margin-bottom:6px}
+.dr .c{white-space:pre-wrap;font-size:13.5px;line-height:1.55;max-height:220px;overflow:auto}
+.dr .fb{margin-top:9px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--ink)}.dr .fb a{color:#9aa8ff;cursor:pointer;margin-left:6px;font-size:12px}.dr .fb .fd{margin-top:5px;color:var(--mute)}.dr .rejn{opacity:.45;text-decoration:line-through}.dr .nochg{font-size:12px;color:var(--mute);margin-top:6px}
+.dr .a{display:flex;align-items:center;gap:10px;margin-top:9px}
+.dr .a a{font-size:12px;color:#9aa8ff;cursor:pointer;text-decoration:none}.dr .a a:hover{text-decoration:underline}
+.dr.used{border-color:#2c3566}
+.fix{align-self:stretch;background:#171b33;border:1px solid #2c3566;border-radius:13px;padding:11px 13px;font-size:13px}
+.fix label{display:block;padding:3px 0}
+del{color:var(--err);background:var(--errbg);border-radius:3px;padding:0 2px}ins{text-decoration:none;font-weight:650;color:var(--ok);background:var(--okbg);border-radius:3px;padding:0 2px}
+.dots{align-self:flex-start;background:var(--panel2);border-radius:13px;padding:10px 14px;display:flex;gap:5px}.dots i{width:6px;height:6px;border-radius:50%;background:var(--mute);animation:pulse 1.1s infinite}.dots i:nth-child(2){animation-delay:.18s}.dots i:nth-child(3){animation-delay:.36s}
+.pills{display:flex;flex-wrap:wrap;gap:6px;padding:6px 0 8px}
+.pills button{background:none;border:1px solid var(--line);color:#cfcfd6;border-radius:999px;padding:3px 11px;font-size:12px;cursor:pointer}.pills button:hover{border-color:var(--accent);color:#fff}
+.ask{display:flex;gap:8px;align-items:flex-end;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:4px 5px 4px 15px}.ask:focus-within{border-color:var(--accent)}
+.ask textarea{flex:1;background:none;border:0;min-width:0;padding:7px 0;font-size:13.5px;line-height:1.45;resize:none;max-height:30vh;font-family:inherit;color:inherit}.ask textarea:focus{outline:none}
+.ask button{width:30px;height:30px;border-radius:50%;border:0;background:var(--accent);color:#fff;cursor:pointer;font-size:14px}
+/* peek (context) */
+#veil{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:30}
+#veil.show{display:flex}
+#peek{width:min(580px,92vw);max-height:80vh;display:flex;flex-direction:column;background:var(--panel);border:1px solid #33333a;border-radius:16px;box-shadow:0 20px 60px rgba(0,0,0,.6);overflow:hidden}
+#peek .ph{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);font-weight:650}#peek .ph span{margin-left:auto;font-weight:450;color:var(--mute);font-size:12px}
+#peek .ph button{margin-left:12px;background:none;border:0;color:var(--mute);font-size:18px;cursor:pointer}
+#peekbody{overflow:auto}
+.src{border-bottom:1px solid var(--line)}.src>summary{list-style:none;cursor:pointer;display:flex;gap:8px;padding:10px 18px;font-size:13.5px;user-select:none}
+.src>summary::-webkit-details-marker{display:none}.src>summary:before{content:"▸";font-size:10px;color:var(--mute);width:10px;margin-top:3px}.src[open]>summary:before{transform:rotate(90deg)}
+.src>summary .n{margin-left:auto;color:var(--mute);font-size:12px}.src.zero>summary{opacity:.45;cursor:default}
+.items{max-height:260px;overflow:auto;padding-bottom:6px}
+.it{padding:7px 18px 7px 36px;border-top:1px solid var(--line);cursor:pointer}.it:hover{background:var(--panel2)}.it.out{opacity:.5}
+.it .t{font-size:13px;font-weight:600;overflow-wrap:anywhere}.it .m{font-size:11.5px;color:var(--mute)}.it .x{font-size:12.5px;color:#b8b8c1;margin-top:3px;display:none;white-space:pre-wrap;overflow-wrap:anywhere}.it.open .x{display:block}
+.pnote{padding:10px 18px 14px;color:var(--mute);font-size:11.5px}
+#toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:40;align-items:center}
+.toast{background:#232329;border:1px solid #34343b;border-radius:10px;padding:8px 14px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.5)}.toast.err{background:var(--errbg);color:var(--err);border-color:#5a2c2c}.toast.ok{color:var(--ok)}.toast.warn{background:var(--warnbg);color:var(--warn)}
+</style></head><body>
+<div id="app">
+<nav id="rail" class="col">
+  <div class="brand">Email assistant</div>
+  <input id="q" type="text" placeholder="Search people or mail">
+  <div id="tree"></div>
+  <div class="sp"></div>
+  <select id="days" hidden><option>7</option><option>14</option><option>30</option><option>90</option><option value="3650" selected>All</option></select>
+  <div class="railfoot"><div class="sync" id="sync"></div></div>
+</nav>
+<section id="listcol" class="col"><div class="lh"><h3 id="lh">Inbox</h3><div id="lc"></div></div><div id="inbox"></div></section>
+<section id="center" class="col"><div class="hero"><b>Pick an email</b>Choose a thread from the list.</div></section>
+</div>
+<div id="veil"><div id="peek"><div class="ph"><div id="peekt">What this is based on</div><span id="peekn"></span><button id="peekx" title="Close">✕</button></div><div id="peekbody"></div></div></div>
+<div id="toasts"></div>
+<script>
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nameOf=s=>{const m=/^(.*?)\s*<(.+)>$/.exec(s||'');const n=m?m[1].replace(/^"|"$/g,'').trim():'';return n||(m?m[2]:s||'?').split('@')[0]};
+const addrOf=s=>{const m=/<(.+)>/.exec(s||'');return (m?m[1]:s||'').toLowerCase()};
+const hue=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))%360;return h};
+const color=t=>`hsl(${hue(t)} 45% 48%)`;
+const av=t=>`<div class="av" style="background:${color(t)}">${esc((t||'?').trim()[0]||'?').toUpperCase()}</div>`;
+const LABEL={thread:'Thread emails',past_emails:'Past emails',contact_rules:'Contact rules',global_rules:'Global rules',memory:'Memory',commitments:'Promises',uploads:'Uploads',past_chats:'Past chats',chat:'This chat',incoming:'This email'};
+const SHOWN=['contact_rules','past_emails','commitments','uploads','past_chats','global_rules'];   // highest priority first; this email, this thread and this chat are always in, so they are not listed
+let rows=[],folder='inbox',listOpen=true,openGrp={folders:false},filter='';
+let renderedThread=null,thread=null,V=null,replies={},selDraft={},expanded={},sel={},writingOn={},mailExp={},showRows={},busy=false,confirming=null,showImages=true,pillBusy=false;
+
+async function api(path,body){
+  const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let j={};try{j=await r.json()}catch(e){j={error:'The server sent an unreadable answer.'}}
+  if(!r.ok||j.error) throw new Error(j.error||('Error '+r.status)); return j;
+}
+function toast(kind,text){ if(!text) return; const el=document.createElement('div'); el.className='toast '+kind; el.textContent=text; $('#toasts').appendChild(el); setTimeout(()=>el.remove(),kind==='err'?7000:3800); }
+
+window.addEventListener('error',e=>{if(/ResizeObserver/.test(e.message||'')){e.stopImmediatePropagation();return} toast('err','Page error: '+e.message)});window.addEventListener('unhandledrejection',e=>toast('err','Error: '+(e.reason&&e.reason.message||e.reason)));
+/* ---------- left: folder tree ---------- */
+const real=()=>rows.filter(r=>!r.automated), auto=()=>rows.filter(r=>r.automated);
+
+const hasLab=(r,id)=>(r.labels||[]).includes(id);
+let labels=[];
+function bucket(key){
+  const R=real(), ALL=rows;
+  const L=id=>labels.length&&labels.some(l=>l.id===id);
+  if(key==='inbox') return L('INBOX')?ALL.filter(r=>hasLab(r,'INBOX')):R.filter(r=>r.has_theirs);
+  if(key==='drafts') return ALL.filter(r=>r.approved||hasLab(r,'DRAFT'));
+  if(key==='sent') return L('SENT')?ALL.filter(r=>hasLab(r,'SENT')):R.filter(r=>r.has_mine);
+  if(key.startsWith('l:')) return ALL.filter(r=>hasLab(r,key.slice(2)));
+  return R;
+}
+const NAMES={inbox:'Inbox',drafts:'Drafts',sent:'Sent'};
+const SYS={IMPORTANT:'Important',STARRED:'Starred',SPAM:'Junk',TRASH:'Bin'};
+const folderName=()=>NAMES[folder]||(folder.startsWith('l:')?(SYS[folder.slice(2)]||((labels.find(l=>l.id===folder.slice(2))||{}).name||'').split('/').pop()):'Inbox');
+function btn(key,label,n,cls,grp){
+  const isGrp=grp!==undefined;
+  return `<button class="f ${cls||''} ${folder===key&&!filter?'on':''} ${isGrp&&openGrp[grp]?'open':''}" data-f="${esc(key)}" ${isGrp?`data-g="${grp}"`:''}><span class="ch">${isGrp?'▶':''}</span>${esc(label)}<span class="n">${n}</span></button>`;
+}
+function labelTree(){ // Gmail names like 'Personal Admin/Taxes' become nested folders
+  const root={kids:{}};
+  labels.filter(l=>l.type==='user'&&!l.name.startsWith('[')).forEach(l=>{let n=root;l.name.split('/').forEach(p=>{n=n.kids[p]=n.kids[p]||{name:p,kids:{}}});n.id=l.id;n.path=l.name});
+  return root;
+}
+function drawNodes(n,depth){
+  return Object.values(n.kids).sort((a,b)=>a.name.localeCompare(b.name)).map(k=>{
+    const has=Object.keys(k.kids).length, key=k.id?'l:'+k.id:'p:'+k.path, g=has?'p:'+(k.path||k.name):undefined;
+    return btn(key,k.name,'','d'+Math.min(depth,3),g)+(has&&openGrp[g]?drawNodes(k,depth+1):'');
+  }).join('');
+}
+function drawTree(){
+  const n=k=>'';
+  let h=btn('inbox','Inbox',n('inbox'),'')+btn('drafts','Drafts',n('drafts'),'')+btn('sent','Sent','','')+btn('p:folders','Folders','','','folders');
+  if(openGrp.folders){
+    ['IMPORTANT','STARRED'].forEach(id=>{if(labels.some(l=>l.id===id)) h+=btn('l:'+id,SYS[id],'','d1')});
+    h+=drawNodes(labelTree(),1);
+    ['SPAM','TRASH'].forEach(id=>{if(labels.some(l=>l.id===id)) h+=btn('l:'+id,SYS[id],'','d1 dim')});
+  }
+  $('#tree').innerHTML=h;
+  document.querySelectorAll('#tree .f').forEach(b=>b.onclick=e=>{e.stopPropagation();pick(b.dataset.f,b.dataset.g)});
+}
+function pick(key,grp){
+  if(grp&&key.startsWith('p:')) openGrp[grp]=!openGrp[grp];            // a group only opens and closes
+  else if(grp){openGrp[grp]=!openGrp[grp]||folder!==key; folder=key; filter=''; $('#q').value=''}
+  else{folder=key; filter=''; $('#q').value=''}
+  drawTree(); loadInbox();
+}
+function rowHtml(r){
+  const st=r.approved?'<span class="st saved"></span>':r.drafts?'<span class="st"></span>':'';
+  return `<div class="row ${thread===r.thread_id?'on':''}" data-t="${esc(r.thread_id)}"><div class="t"><b>${st}${esc(nameOf(r.sender))}</b>${r.count>1?`<span class="cnt">${r.count}</span>`:''}<span class="d">${esc(relDate(r.last_at))}</span></div><div class="s">${esc(r.subject||'(no subject)')}</div><div class="pv">${esc(r.preview||'')}</div></div>`;
+}
+function relDate(s){const d=new Date(s),n=new Date(),days=Math.floor((n-d)/864e5);const t=d.toTimeString().slice(0,5);if(days<1&&d.getDate()===n.getDate())return t;if(days<2)return 'Yesterday';if(days<7)return d.toLocaleDateString(undefined,{weekday:'short'});return d.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
+function drawList(){
+  const list=filter?rows:bucket(folder);
+  $('#lh').textContent=filter?'Search':folderName(); $('#lc').textContent=list.length+(list.length==1?' thread':' threads');
+  $('#inbox').innerHTML=list.length?list.map(rowHtml).join(''):'<div class="empty">Nothing here.</div>';
+  document.querySelectorAll('#inbox .row').forEach(el=>el.onclick=()=>openThread(el.dataset.t));
+}
+let ver=null;
+setInterval(async()=>{try{const v=(await api('/api/version')).v; if(ver!==null&&v!==ver){ver=v;location.reload()} ver=v}catch(e){}},2000);
+let loadSeq=0;
+function folderLabel(){
+  if(!labels.length) return '';
+  if(folder==='inbox') return 'INBOX'; if(folder==='drafts') return 'DRAFTS'; if(folder==='sent') return 'SENT';
+  return folder.startsWith('l:')?folder.slice(2):'';
+}
+async function loadInbox(){
+  const seq=++loadSeq;
+  try{
+    if(!labels.length) labels=await api('/api/labels');
+    const url=filter?'/api/threads?q='+encodeURIComponent(filter):'/api/threads?days='+$('#days').value+(folderLabel()?'&label='+encodeURIComponent(folderLabel())+'&limit=300':'');
+    const got=(await api(url)).map(r=>({...r,sender:r.other}));
+    if(seq!==loadSeq) return;                      // a newer click already replaced this
+    rows=got; lastLoad=Date.now(); drawTree(); drawList();
+  }catch(e){ if(seq===loadSeq) $('#inbox').innerHTML='<div class="empty" style="color:var(--err)">'+esc(e.message)+'</div>' }
+}
+
+/* ---------- middle: thread + your reply box ---------- */
+async function openThread(id){ thread=id; confirming=null; delete sel[thread]; drawList(); try{ await render(true) }catch(e){ toast('err','Could not open this email: '+e.message); console.error(e) } }
+const lastDraft=()=>V&&V.drafts.length?V.drafts[V.drafts.length-1]:null;
+const setFocus=f=>{const c=$('#center'); if(c&&c.dataset.focus!==f){c.dataset.focus=f; const b=$('#body'); if(b) grow(b)} $('#app').classList.toggle('wr',f!=='read'&&!!c)};
+document.addEventListener('click',e=>{const t=e.target; if(!t.closest||!t.isConnected||t.closest('#veil,#toasts')) return;
+  const c=$('#center'), cur=c?c.dataset.focus:'read';
+  if(t.closest('#ai')||t.closest('#assist')) setFocus('assist');
+  else if(t.closest('#reply')) setFocus('reply');
+  else if(t.closest('#writepane')){ if(cur==='read') setFocus('reply') }
+  else if(t.closest('#rail')||t.closest('#listcol')) setFocus('read')},true);
+document.addEventListener('wheel',e=>{const t=e.target; if(t.closest&&t.closest('#assist')&&$('#center')&&$('#center').dataset.focus==='reply') setFocus('assist')},{passive:true});   // scrolling the assistant counts as using it
+document.addEventListener('focusin',e=>{const t=e.target; if(!t.matches||!t.matches('textarea,input')) return;
+  if(t.closest('#assist')) setFocus('assist'); else if(t.id==='body') setFocus('reply')});
+async function render(scroll){
+  const keepText=$('#body')?$('#body').value:null;
+  const same=renderedThread===thread&&!scroll;   // opening a thread (even the same one again) always starts at the top, on the newest email
+  const keepRows=(same&&$('#msgs'))?$('#msgs').scrollTop:-1, keepMsgs=(same&&$('#readpane'))?$('#readpane').scrollTop:0, keepW=(same&&$('#writepane'))?$('#writepane').scrollTop:0;
+  const tid=thread, Vn=await api('/api/thread/'+encodeURIComponent(thread));
+  if(tid!==thread) return;   // you clicked another email while this one was loading: drop this stale redraw so nothing from one thread lands in another
+  V=Vn;
+  if(keepText!==null&&replies[thread]===undefined&&renderedThread===thread) replies[thread]=keepText;   // only keep the box text when re-drawing the SAME thread, never carry it into another one
+  const E=V.emails, last=E[E.length-1]||{}, incoming=E.slice().reverse().find(e=>!e.mine)||last, who=incoming.name||nameOf(incoming.from);
+  const subj=last.subject||'(no subject)';
+  const nm=e=>e.mine?'You':(e.name||nameOf(e.from));
+  const writing=writingOn[thread]!==undefined?writingOn[thread]:!!((replies[thread]||'').trim()||V.chat.length);
+  const selId=(E.find(e=>e.id===sel[thread])||last).id;
+  const oe=E.find(e=>e.id===selId), oi=E.indexOf(oe); selNow=selId;
+  let ri=oi; while(ri>=0&&E[ri].mine) ri--; const rt=ri>=0?E[ri]:null;
+  const toLine=rt?`Replying to <b>${esc(nm(rt))}</b> · ${esc(rt.sent_at.slice(0,10))} · the email you have selected${ri!==oi?' is yours, so the one before it':''}`:'';
+  const many=E.length>1;
+  let h=`<div class="pane" id="readpane"><div class="plabel">Email</div><div class="th"><h1>${esc(subj.replace(/^((re|sv|fwd?):\s*)+/i,''))}</h1><div>${esc(who)}${many?` · ${E.length} emails`:''}</div></div>`;
+  if(many){
+    const all=E.map((e,i)=>[e,i]).reverse(), shown=all;
+    h+=`<div id="msgs"${showRows[thread]?' class="big"':''}>`+shown.map(([e,i])=>`<div class="old ${e.id===selId?'on':''}" data-e="${e.id}"><b>${esc(nm(e))}</b><span>${esc((e.body||'').replace(/\s+/g,' ').trim().slice(0,140))}</span><i>${esc(e.sent_at.slice(0,10))}</i></div>`).join('')+'</div>'+(all.length>5?`<div id="mtool">${showRows[thread]?'Show fewer ▴':'Show more ▾'}</div>`:'');
+  }
+  let o=oe?`<div class="msg" data-e="${oe.id}"><div class="who">${av(nm(oe))}<div><span class="nm">${esc(nm(oe))}</span><span class="ad">${oe.mine?'':esc(oe.from)}</span></div><span class="dt">${esc(oe.sent_at.slice(0,16).replace('T',' '))}</span></div>`+
+      (oe.html?`<div class="mailbox"><iframe class="mailframe" data-i="${oi}" sandbox="allow-same-origin allow-popups allow-popups-to-escape-sandbox" title="Email"></iframe></div>`:`<pre>${esc((oe.body||'').trim())}</pre>`)+`</div>`:'';
+  if(oe&&oe.html) o+=`<a class="imgs" id="imgs">${showImages?'Hide remote images':'Show remote images'}</a>`;
+  h+=`<div id="open">${many?'<div class="openlbl">Selected email</div>':''}${o}</div></div><div class="pane" id="writepane"><div class="plabel">Your reply</div><div class="to">${toLine}</div><div id="dock"><div id="reply"><div class="card"><textarea id="body" placeholder="Write your reply to ${esc(who)}…">${esc(replies[thread]||'')}</textarea>
+  <div class="bar"><button class="b p" id="save">Save draft to Gmail</button><button class="b" id="ai">✦ ${(replies[thread]||'').trim()?'Edit with assistant':'Draft with assistant'}</button><button class="b g" id="discard">Discard</button><span class="sp"></span><span class="hint">Never sends</span></div>
+  ${confirming?`<div class="confirm">Save this as a draft in Gmail? You still press Send yourself. <button class="b p" id="yes">Yes, save draft</button><button class="b" id="no">Cancel</button></div>`:''}</div></div><div id="assist"></div></div></div>`;
+  $('#center').innerHTML=h;
+  $('#center').className='col'+(writing?' writing':''); if(!$('#center').dataset.focus) setFocus('read');
+  $('#readpane').scrollTop=keepMsgs; if($('#msgs')){ if(keepRows>=0) $('#msgs').scrollTop=keepRows; else if(scroll){ const m=$('#msgs'); m.scrollTop=0; requestAnimationFrame(()=>{m.scrollTop=0}) } else {const on=$('#msgs .old.on'), m=$('#msgs'); if(on) m.scrollTop=Math.max(0,m.scrollTop+on.getBoundingClientRect().top-m.getBoundingClientRect().top-60)} } $('#writepane').scrollTop=keepW; renderedThread=thread;
+  document.querySelectorAll('iframe.mailframe').forEach(fr=>{const e=E[+fr.dataset.i];
+    fr.onload=()=>{const fit=()=>{try{const d=fr.contentDocument;fr.style.height=(Math.max(d.documentElement.scrollHeight,d.body.scrollHeight)+6)+'px'}catch(x){}};fit();setTimeout(fit,200);setTimeout(fit,800);try{new ResizeObserver(fit).observe(fr.contentDocument.documentElement)}catch(x){}};
+    fr.srcdoc=mailDoc(e.html)});
+  document.querySelectorAll('.old').forEach(el=>el.onclick=()=>{sel[thread]=+el.dataset.e;mailExp[thread]=true;render()});
+  const im=$('#imgs'); if(im) im.onclick=()=>{showImages=!showImages;render()};
+  const b=$('#body'); b.oninput=()=>{replies[thread]=b.value;grow(b);{const l=lastDraft(); if(l){const now=b.value.trim()===l.content.trim(); if(now!==boxMatch) drawAssist(who)}}{const ai=$('#ai'); if(ai) ai.textContent='✦ '+(b.value.trim()?'Edit with assistant':'Draft with assistant')}if(!writingOn[thread]){writingOn[thread]=true;$('#center').classList.add('writing')}}; grow(b);
+  b.onfocus=()=>{if(!writingOn[thread]){writingOn[thread]=true;$('#center').classList.add('writing')}};
+  const setWriting=on=>{ if(writingOn[thread]===on) return; writingOn[thread]=on; $('#center').classList.toggle('writing',on) };
+  
+  ['.th','#msgs','#open'].forEach(s=>{const el=$(s); if(el) el.addEventListener('mousedown',()=>setWriting(false))});
+  $('#ai').onclick=()=>{ if(busy) return; const t=cur().trim(); return t?act('revise',EDIT_REQ,lastDraft()):act('draft','',lastDraft()) };
+  $('#save').onclick=onSave; $('#discard').onclick=()=>{replies[thread]='';selDraft[thread]=null;confirming=null;writingOn[thread]=false;render()};
+  const y=$('#yes'); if(y) y.onclick=onYes; const n=$('#no'); if(n) n.onclick=()=>{confirming=null;render()};
+  drawAssist(who);
+  const mt=$('#mtool'); if(mt) mt.onclick=()=>{showRows[thread]=!showRows[thread];$('#msgs').classList.toggle('big',!!showRows[thread]);mt.textContent=showRows[thread]?'Show fewer ▴':'Show more ▾'};
+}
+const growCap=()=>{const c=document.getElementById('center');return window.innerHeight*(c&&c.dataset.focus==='assist'?.16:.34)};
+const grow=t=>{t.style.height='auto';t.style.height=Math.min(t.scrollHeight,growCap())+'px'};
+function mailDoc(html){
+  const img=showImages?"img-src data: https: http:":"img-src data:";
+  return `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; ${img}; style-src 'unsafe-inline'; font-src data:"><base target="_blank"><style>html{background:#eeeef1;filter:invert(1) hue-rotate(180deg)}img,video,picture{filter:invert(1) hue-rotate(180deg)}html,body{margin:0}body{padding:14px 18px;font:14px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif;color:#1c1c1e;background:transparent;overflow-wrap:anywhere}img{max-width:100%;height:auto}table{max-width:100%}pre{white-space:pre-wrap}</style></head><body>${html}</body></html>`}
+
+/* ---------- save to Gmail ---------- */
+async function onSave(){
+  if(busy) return; const text=($('#body').value||'').trim();
+  if(!text){toast('err','Write a reply or pick a draft first.');return}
+  const last=lastDraft(), sel=V.drafts.find(d=>d.id===selDraft[thread]);
+  try{
+    let id;
+    if(sel&&sel.content.trim()===text) id=sel.id;
+    else if(last&&last.content.trim()===text) id=last.id;
+    else{
+      busy=true; setBusy(true);
+      const r=last?await api('/api/edit',{draft_id:last.id,body:text}):await api('/api/own',{thread_id:thread,body:text});
+      id=r.draft_id; selDraft[thread]=id; busy=false;
+      await render(); setBusy(false);
+    }
+    confirming=id; await render();
+  }catch(e){busy=false;setBusy(false);toast('err',e.message)}
+}
+async function onYes(){
+  const id=confirming; if(id==null||busy) return; confirming=null; busy=true; const yb=$('#yes'); if(yb) yb.disabled=true;      // a double click saves once
+  try{const r=await api('/api/approve',{draft_id:id}); toast('ok',r.message||'Saved to Gmail Drafts.'); if(r.problem) toast('warn',r.problem)}catch(e){toast('err',e.message)}
+  busy=false; await render(); loadInbox();
+}
+
+/* ---------- right: assistant ---------- */
+const fmtD=t=>{const d=new Date(t); return isNaN(d)?String(t).slice(0,16).replace('T',' '):d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
+const nm0=e=>(e.name||nameOf(e.from)).split(' ')[0];
+let boxMatch=null, chatThread=null, selNow=null, undoStack={}, showDiff={}, signed={}, boxSnap={}, openD={}, expl={}, explaining={}, crit={};
+const EDIT_REQ="Edit my draft in place. Keep my wording and voice. Fix mistakes, anything unclear, tone problems, and anything the email I'm replying to asks that I haven't answered. Change only what's needed.";
+function wdiff(a,b){const A=a.split(/(\s+)/),B=b.split(/(\s+)/),n=A.length,m=B.length,L=Array.from({length:n+1},()=>new Array(m+1).fill(0));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);let i=0,j=0,o='';while(i<n&&j<m){if(A[i]===B[j]){o+=esc(A[i]);i++;j++}else if(L[i+1][j]>=L[i][j+1]){o+='<del>'+esc(A[i])+'</del>';i++}else{o+='<ins>'+esc(B[j])+'</ins>';j++}}while(i<n)o+='<del>'+esc(A[i++])+'</del>';while(j<m)o+='<ins>'+esc(B[j++])+'</ins>';return o}
+function segs(a,b){const A=a.split(/(\s+)/),B=b.split(/(\s+)/),n=A.length,m=B.length,L=Array.from({length:n+1},()=>new Array(m+1).fill(0));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);let i=0,j=0;const o=[];const push=(t,x,y)=>{const l=o[o.length-1];if(t==='eq'){if(l&&l.t==='eq')l.x+=x;else o.push({t:'eq',x})}else{if(l&&l.t==='chg'){l.o+=x;l.n+=y}else o.push({t:'chg',o:x,n:y})}};while(i<n&&j<m){if(A[i]===B[j]){push('eq',A[i],A[i]);i++;j++}else if(L[i+1][j]>=L[i][j+1]){push('chg',A[i],'');i++}else{push('chg','',B[j]);j++}}while(i<n){push('chg',A[i++],'')}while(j<m){push('chg','',B[j++])}
+  for(let q=o.length-2;q>0;q--){if(o[q].t==='eq'&&!o[q].x.trim()&&o[q-1].t==='chg'&&o[q+1].t==='chg'){o[q-1].o+=o[q].x+o[q+1].o;o[q-1].n+=o[q].x+o[q+1].n;o.splice(q,2)}}
+  return o}
+const lead=t=>t.match(/^\s*/)[0], trail=t=>t.match(/\s*$/)[0];
+const newOf=(x,ov,c)=>(ov&&ov[c]!==undefined)?(ov[c].trim()?lead(x.n)+ov[c].trim()+trail(x.n):lead(x.n)):x.n;
+function inlineHtml(sg,pk,ov){let c=-1;return sg.map(x=>{if(x.t==='eq')return esc(x.x);c++;const nw=newOf(x,ov,c); if(pk[c]===false)return esc(x.o)+(nw.trim()?`<s class="rejn">${esc(nw)}</s>`:'');return (x.o.trim()?`<del>${esc(x.o)}</del>`:'')+(nw.trim()?`<ins>${esc(nw)}</ins>`:'')}).join('')}
+function composeSegs(sg,pick,ov){let c=-1;return sg.map(x=>{if(x.t==='eq')return x.x;c++;return pick[c]===false?x.o:newOf(x,ov,c)}).join('')}
+const picks={}, ovr={}, disc={};
+function textFor(d,prev){return (prev&&(picks[d.id]||ovr[d.id]))?composeSegs(segs(prev.content,d.content),picks[d.id]||[],ovr[d.id]):d.content}
+function discHtml(d,x,ds){const at=`data-d="${d.id}" data-i="${x.i}"`, used=ds.used===undefined?'o':ds.used;
+  const edTxt=nw=>`${x.o.trim()?`<del>${esc(x.o.trim())}</del>`:''}${x.o.trim()&&nw.trim()?' → ':''}${nw.trim()?`<ins>${esc(nw.trim())}</ins>`:'<i>drop this edit</i>'}`;
+  const om=ds.orig=ds.orig||{}; const sug=(k,label,nw,m)=>`<div class="sug${used===k?' cur':''}"><span class="sl">${label}</span><div class="ed">${edTxt(nw)}</div><div class="sa">${used===k?'<span class="chip ok" style="margin:0">In use</span>':`<button class="b p useprop" ${at} data-k="${k}">Use this</button>`}${m?`<a class="sugwhy" ${at} data-k="${k}">${m.more?'Hide why':(m.loading?'…':'Why?')}</a>`:''}</div>${m&&m.more?`<div class="dm more">${esc(m.more)}</div>`:''}</div>`;
+  let n=0;
+  const msgs=sug('o','#1',x.n,om)+ds.msgs.map((m,k)=>{
+    if(m.role==='user') return `<div class="dm user">${esc(m.text)}</div>`;
+    let h=m.text?`<div class="dm">${esc(m.text)}</div>`:'';
+    if(m.proposal!=null){n++; h+=sug(k,'#'+(n+1),m.proposal,m)}
+    return h}).join('');
+  return `<div class="disc">${msgs}${ds.msgs.length?'':'<div class="dm hint">Tell me how to change this edit, for example softer, shorter, or closer to what you wrote. Every suggestion stays here so you can go back to any of them.</div>'}${ds.busy?'<div class="dots"><i></i><i></i><i></i></div>':''}<div class="dchips"><a class="dch" ${at} data-t="Make this edit softer.">Softer</a><a class="dch" ${at} data-t="Keep this closer to what I wrote.">Closer to mine</a></div><div class="dask"><input type="text" class="dq" ${at} placeholder="Discuss this edit…" value="${esc(ds.q||'')}"><button class="dgo" ${at}>↑</button></div></div>`}
+function hunksHtml(d,prev){const sg=segs(prev.content,d.content),ex=expl[d.id]||null,ch=sg.filter(x=>x.t==='chg').map((x,i)=>({...x,i,w:Math.max(x.o.trim().split(/\s+/).length,x.n.trim().split(/\s+/).length),e:ex&&ex[i+1]})),pk=picks[d.id]||ch.map(()=>true);
+  const rk={high:0,medium:1,low:2}, order=ch.slice().sort((a,b)=>ex?((rk[a.e&&a.e.importance]??3)-(rk[b.e&&b.e.importance]??3))||(b.w-a.w):b.w-a.w);
+  return '<div style="margin-bottom:6px;color:var(--mute)">'+ch.length+' edit'+(ch.length===1?'':'s')+(ex?', most important first (rated by the assistant)':', biggest first')+'. Untick any you do not want.'+(ex?'':' <a class="expl" data-d="'+d.id+'">'+(explaining[d.id]?'Rating…':'Rate and explain')+'</a>')+'</div>'+order.map((x,r)=>{const key=d.id+':'+x.i, ds=disc[key], ov=(ovr[d.id]||{})[x.i], nt=ov!==undefined?ov.trim():x.n.trim();
+    return `<div class="er"><label style="display:block;padding:4px 0"><input type="checkbox" class="hk" data-d="${d.id}" data-i="${x.i}" ${pk[x.i]===false?'':'checked'}> <b>${r+1}.</b> ${x.e?`<span class="chip ${x.e.importance==='high'?'off':x.e.importance==='low'?'':'ok'}">${x.e.importance}</span> `:''}${x.o.trim()?`<del>${esc(x.o.trim())}</del>`:''}${x.o.trim()&&nt?' → ':''}${nt?`<ins>${esc(nt)}</ins>`:''}${x.e&&x.e.why?`<div style="color:var(--mute);font-size:12px;margin:2px 0 0 22px">${esc(x.e.why)}</div>`:''}</label><a class="dsc" data-d="${d.id}" data-i="${x.i}">${ds&&ds.open?'Close discussion':'Discuss this edit'}</a>${ds&&ds.open?discHtml(d,x,ds):''}</div>`}).join('')}
+function fbHtml(d){if(d.by!=='model') return ''; const f=crit[d.id];
+  if(!f) return '<div class="fb" style="color:var(--mute)">Reviewing this draft…</div>';
+  if(f.err) return '<div class="fb">Rationale unavailable. <a class="fbretry" data-d="'+d.id+'">Retry</a></div>';
+  return '<div class="fb"><b>Rationale:</b> '+esc(f.summary)+(f.detail?'<a class="fbmore" data-d="'+d.id+'">'+(f.open?'Less':'More')+'</a>':'')+(f.open&&f.detail?'<div class="fd">'+esc(f.detail)+'</div>':'')+'</div>'}
+const critBusy={};
+async function getCrit(id,who){if(crit[id]&&!crit[id].err||critBusy[id]) return; critBusy[id]=true; try{const r=await api('/api/critique',{draft_id:id}); crit[id]={summary:r.summary,detail:r.detail,open:false}}catch(e){crit[id]={err:true}} critBusy[id]=false; drawAssist(who)}
+function drawAssist(who){
+  const D=V.drafts, last=lastDraft(), byId={};D.forEach(d=>byId[d.id]=d);
+  let chat='', lastTo; const newestModel=D.filter(x=>x.by==='model').pop();
+  V.chat.forEach(m=>{
+    if(m.role==='draft'){const d=byId[m.id]; if(!d) return;
+      if(d.by==='you'||d.by==='user') return;           // your own typing is not a chat event
+      const k=D.findIndex(x=>x.id===d.id), prev=k>0?D[k-1]:null, isLast=last&&d.id===last.id, isNewest=newestModel&&d.id===newestModel.id, isOpen=openD[d.id]!==undefined?openD[d.id]:isNewest;
+      const toE=V.emails.find(e=>e.id===d.to_email), same=D.filter(x=>x.by==='model'&&x.to_email===d.to_email&&x.id<=d.id), num=same.length;
+      const toTxt=toE?`${toE.mine?'your':esc(nm0(toE))+"'s"} email of ${esc(fmtD(toE.sent_at))}`:'the latest email';
+      if(d.to_email!==lastTo){lastTo=d.to_email; chat+=`<div class="sep">Replying to ${toE?esc(toE.mine?'your email':nm0(toE)+"'s email")+' of '+esc(fmtD(toE.sent_at)):'the latest email'}</div>`}
+      const nEd=prev?segs(prev.content,d.content).filter(x=>x.t==='chg').length:0;
+      const mix=textFor(d,prev), inBox=(replies[thread]||'').trim()===mix.trim();
+      const stat=inBox?'<span class="chip">In your reply box</span>':'<span class="chip off">Not in your reply box</span>';
+      chat+=`<div class="dr${isLast?' cur':''}" data-d="${d.id}"><div class="h tg" data-d="${d.id}" style="cursor:pointer">${isOpen?'▾':'▸'} <b class="dn">Draft ${num}</b> <span class="dt">for ${toTxt}</span> ${stat}</div>${isOpen?`<div class="c">${(prev&&nEd>0&&showDiff[d.id]!==false)?`<span class="chg" style="border:0;padding:0;background:none">${inlineHtml(segs(prev.content,d.content),picks[d.id]||[],ovr[d.id])}</span>`:esc(mix)}</div><div class="a">${inBox?'':`<button class="b p put" data-d="${d.id}">Use this draft</button>`}${prev&&nEd>0?`<a class="seechg" data-d="${d.id}">${showDiff[d.id]!==false?'Hide changes':'See changes'}</a>`:''}${isLast&&(undoStack[thread]||[]).length?'<a class="undo">Undo</a>':''}</div>${prev&&nEd===0?`<div class="nochg">No changes: this is identical to ${prev.by==='model'?'the previous draft':'your text'}.</div>`:''}${fbHtml(d)}`:''}</div>`;
+      if(isOpen&&showDiff[d.id]!==false&&prev&&nEd>0) chat+=`<div class="chg">${hunksHtml(d,prev)}</div>`;
+    } else chat+=`<div class="bub ${m.role}">${esc(m.content===EDIT_REQ?'Edit my reply':m.content)}</div>`;
+  });
+  if(!chat) chat=`<div class="bub assistant">Write your reply, then click Edit with assistant and I'll fix it in place. Or click Draft with assistant and I'll write it for you.</div>`;
+  if(pillBusy) chat+='<div class="dots"><i></i><i></i><i></i></div>';
+  const pills=last?[['Shorter','revise','Make it shorter, same content and tone.'],['Warmer','revise','Make the tone warmer.'],['More direct','revise','Make it more direct.'],['Did I miss anything?','ask','Did I answer everything they asked in their latest email? List anything missing.'],['Check tone','ask','Check the tone of the current draft against my rules and past emails with this contact. Say what to change, if anything.']]
+    :[['Draft a reply','draft','']];
+  const keepAsk=$('#chg')?$('#chg').value:'', hadFocus=document.activeElement&&document.activeElement.id==='chg';
+  boxMatch=last?(cur().trim()===last.content.trim()):null;
+  const oldChat=$('#chat'), keepChat=(oldChat&&chatThread===thread)?oldChat.scrollTop:-1; chatThread=thread;
+  $('#assist').innerHTML=`<div class="ah">Assistant · ${esc(who)}<a class="l" id="ctxlink">Context</a></div><div id="chat">${chat}</div>
+  <div class="pills">${pills.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('')}</div>
+  <div class="ask"><textarea id="chg" rows="1" placeholder="Ask, or tell me what to change…"></textarea><button id="go" title="Send">↑</button></div>`;
+  {const cc=$('#chat'); if(cc) cc.scrollTop=keepChat>=0?keepChat:cc.scrollHeight}
+  if(keepAsk){$('#chg').value=keepAsk; if(hadFocus) $('#chg').focus()}
+  {const a=$('#chg'); if(a){const gr=()=>{a.style.height='auto';a.style.height=Math.min(a.scrollHeight,window.innerHeight*.30)+'px'}; a.addEventListener('input',gr); gr()}}
+  document.querySelectorAll('.tg').forEach(h=>h.onclick=()=>{closeDisc();const id=+h.dataset.d, nw=newestModel&&newestModel.id===id; openD[id]=!(openD[id]!==undefined?openD[id]:nw);drawAssist(who)});
+  document.querySelectorAll('.fbmore').forEach(a=>a.onclick=()=>{const f=crit[a.dataset.d]; f.open=!f.open; drawAssist(who)});
+  document.querySelectorAll('.fbretry').forEach(a=>a.onclick=()=>{delete crit[a.dataset.d]; getCrit(+a.dataset.d,who); drawAssist(who)});
+  D.filter(x=>x.by==='model').forEach(x=>{const o=openD[x.id]!==undefined?openD[x.id]:(newestModel&&x.id===newestModel.id); if(o&&!crit[x.id]) getCrit(x.id,who)});
+  document.querySelectorAll('.seechg').forEach(a=>a.onclick=()=>{showDiff[a.dataset.d]=(showDiff[a.dataset.d]===false);drawAssist(who)});
+  document.querySelectorAll('.expl').forEach(a=>a.onclick=async()=>{const d=byId[+a.dataset.d]||last, pv=D[D.findIndex(x=>x.id===d.id)-1]; if(!pv||expl[d.id]||explaining[d.id]) return;
+    const edits=segs(pv.content,d.content).filter(x=>x.t==='chg').map((x,i)=>({n:i+1,old:x.o.trim(),new:x.n.trim()}));
+    explaining[d.id]=true; drawAssist(who);
+    try{const r=await api('/api/explain',{draft_id:d.id,edits}); const m={}; r.edits.forEach(e=>m[e.n]=e); expl[d.id]=m}catch(e){toast('err',e.message)}
+    explaining[d.id]=false; drawAssist(who)});
+  const hunk=(did,i)=>{const d=byId[did], pv=D[D.findIndex(x=>x.id===did)-1]; return {d,x:segs(pv.content,d.content).filter(x=>x.t==='chg')[i], pv}};
+  const send=async(did,i,text)=>{const key=did+':'+i, ds=disc[key]; if(!text.trim()||ds.busy) return; const {x}=hunk(did,i), ov=(ovr[did]||{})[i];
+    ds.msgs.push({role:'user',text}); ds.q=''; ds.busy=true; drawAssist(who);
+    try{const r=await api('/api/discuss',{draft_id:did,edit:{old:x.o.trim(),new:(ov!==undefined?ov:x.n).trim()},request:text,history:ds.msgs.slice(0,-1).map(m=>({role:m.role,text:m.text+(m.proposal!=null?' [suggested wording: '+m.proposal+']':'')}))}); ds.msgs.push({role:'assistant',text:r.answer,proposal:r.replacement!=null?r.replacement:null})}catch(e){toast('err',e.message)}
+    ds.busy=false; drawAssist(who)};
+  document.querySelectorAll('.dsc').forEach(a=>a.onclick=()=>{const key=a.dataset.d+':'+a.dataset.i; disc[key]=disc[key]||{open:false,msgs:[],proposal:null,q:'',busy:false}; const was=disc[key].open; Object.keys(disc).forEach(k=>{disc[k].open=false}); disc[key].open=!was; drawAssist(who); if(!was){const el=document.querySelector(`.dsc[data-d="${a.dataset.d}"][data-i="${a.dataset.i}"]`), r=el&&el.closest('.er'), c=$('#chat'); if(r&&c) c.scrollTop+=r.getBoundingClientRect().top-c.getBoundingClientRect().top-6}});
+  document.querySelectorAll('.dq').forEach(inp=>{const key=inp.dataset.d+':'+inp.dataset.i; inp.oninput=()=>{disc[key].q=inp.value}; inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send(+inp.dataset.d,+inp.dataset.i,inp.value)}}});
+  document.querySelectorAll('.dgo').forEach(b=>b.onclick=()=>{const q=document.querySelector(`.dq[data-d="${b.dataset.d}"][data-i="${b.dataset.i}"]`); send(+b.dataset.d,+b.dataset.i,q?q.value:'')});
+  document.querySelectorAll('.dch').forEach(a=>a.onclick=()=>send(+a.dataset.d,+a.dataset.i,a.dataset.t));
+  document.querySelectorAll('.useprop').forEach(b=>b.onclick=()=>{const did=+b.dataset.d,i=+b.dataset.i,ds=disc[did+':'+i],k=b.dataset.k; if(k==='o'){if(ovr[did]) delete ovr[did][i]; ds.used='o'} else {const m=ds.msgs[+k]; (ovr[did]=ovr[did]||{})[i]=m.proposal; ds.used=+k} drawAssist(who)});
+  document.querySelectorAll('.sugwhy').forEach(a=>a.onclick=async()=>{const did=+a.dataset.d,i=+a.dataset.i,ds=disc[did+':'+i],isO=a.dataset.k==='o',m=isO?ds.orig:ds.msgs[+a.dataset.k]; if(m.more){m.more=null;drawAssist(who);return} if(m.loading) return; m.loading=true; drawAssist(who); const {x}=hunk(did,i), nw=isO?x.n:m.proposal;
+    try{const r=await api('/api/discuss',{draft_id:did,edit:{old:x.o.trim(),new:nw.trim()},request:'Answer in two parts, plain text, no labels. Part 1: one short sentence saying what is wrong or weak about the original (crossed-out) text, for example: This is not warm enough. Part 2: one or two short sentences saying how the new wording fixes that.',history:[]}); m.more=r.answer}catch(e){toast('err',e.message)}
+    m.loading=false; drawAssist(who)});
+  document.querySelectorAll('.hk').forEach(c=>c.onchange=()=>{const d=byId[+c.dataset.d], pv=D[D.findIndex(x=>x.id===d.id)-1], n=segs(pv.content,d.content).filter(x=>x.t==='chg').length; const pk=picks[d.id]||new Array(n).fill(true); pk[+c.dataset.i]=c.checked; picks[d.id]=pk; drawAssist(who)});
+  document.querySelectorAll('.put').forEach(b=>b.onclick=()=>{const d=byId[+b.dataset.d], pv=D[D.findIndex(x=>x.id===d.id)-1]; (undoStack[thread]=undoStack[thread]||[]).push(cur()); replies[thread]=textFor(d,pv); boxSnap[thread]=replies[thread]; selDraft[thread]=d.id; render()});
+  const un=document.querySelector('.undo'); if(un) un.onclick=()=>{const p=(undoStack[thread]||[]).pop(); if(p!==undefined){replies[thread]=p;render()}};
+  document.querySelectorAll('.why').forEach(a=>a.onclick=()=>peek({draft_id:a.dataset.d}));
+  $('#ctxlink').onclick=()=>peek(last?{draft_id:last.id}:{thread_id:thread});
+  document.querySelectorAll('.pills button').forEach(b=>b.onclick=()=>{const p=pills[+b.dataset.p];act(p[1],p[2],last)});
+  const sendIt=()=>{const t=$('#chg').value.trim(); if(!t) return; decide(t,last)};
+  $('#go').onclick=sendIt; $('#chg').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendIt()}};
+}
+const QUESTION=/^(who|what|when|where|why|how|which|did|do|does|is|are|was|were|can|could|should|would|will|have|has|am)\b|\?\s*$/i;
+function decide(text,last){ // a question is answered; anything else changes your reply (or writes it if there is nothing yet)
+  if(QUESTION.test(text)) return act('ask',text,last);
+  return act((last||cur().trim())?'revise':'draft',text,last);
+}
+const cur=()=>{const b=$('#body'); return b?b.value:''};
+function closeDisc(){Object.keys(disc).forEach(k=>{disc[k].open=false})}
+function act(kind,text,last){closeDisc();
+  return work(async()=>{
+    let r; const email_id=selNow, before=cur(); if(boxSnap[thread]===undefined) boxSnap[thread]=''; const touched=before.trim()!==(boxSnap[thread]||'').trim(), curText=touched?before:null;
+    if(kind==='ask') r=await api('/api/ask',{thread_id:thread,question:text,current_text:curText,email_id});
+    else if(kind==='revise'){
+      let l=last;
+      if(!l){ if(!before.trim()){toast('err','Write something first, or click Draft with assistant.');return}
+        const o=await api('/api/own',{thread_id:thread,body:before,email_id}); l={id:o.draft_id} }
+      r=await api('/api/revise',{draft_id:l.id,request:text,current_text:curText,email_id});
+    } else r=await api('/api/draft',{thread_id:thread,request:text,email_id});
+    if(r.draft_id){ boxSnap[thread]=before; selDraft[thread]=null; Object.keys(openD).forEach(k=>delete openD[k]); closeDisc() }
+    if(r.critic_failed) toast('warn','The critic failed, so this draft was not reviewed.');
+    toast('warn',r.notice); toast('warn',r.warning);
+    if(typeof r.cost_usd==='number') toast('ok','Done · about $'+r.cost_usd.toFixed(3));
+  });
+}
+function setBusy(b){document.querySelectorAll('#assist button,#save').forEach(x=>x.disabled=b)}
+async function work(fn){
+  if(busy) return; busy=true; pillBusy=true; setBusy(true);
+  const c=$('#chat'); if(c){c.insertAdjacentHTML('beforeend','<div class="dots"><i></i><i></i><i></i></div>');c.scrollTop=c.scrollHeight}
+  try{await fn()}catch(e){toast('err',e.message)} finally{busy=false;pillBusy=false;await render();loadInbox();const cc=$('#chat'); if(cc) cc.scrollTo({top:cc.scrollHeight,behavior:'smooth'})}
+}
+
+/* ---------- peek: what a draft is based on (pop-over, never replaces the thread) ---------- */
+async function peek(q){
+  $('#veil').classList.add('show'); $('#peekbody').innerHTML='<div class="pnote">Loading…</div>'; $('#peekn').textContent='';
+  try{
+    const r=await api('/api/context?'+(q.draft_id?'draft_id='+q.draft_id:'thread_id='+encodeURIComponent(q.thread_id)));
+    const by={};r.audit.forEach(a=>by[a.source]=a);
+    const items=a=>a.items&&a.items.length?a.items:((a.body||'').trim()?a.body.split(/\n(?=- |\[|\d{4}-\d\d-\d\d|From |---)/).map(x=>x.trim()).filter(Boolean).map(x=>({title:x.split('\n')[0].slice(0,160),meta:'',text:x.split('\n').slice(1).join(' ').slice(0,300),in:true})):[]);
+    let total=0;
+    const html=SHOWN.filter(k=>by[k]).map(k=>{const a=by[k],its=items(a),n=a.included??its.filter(i=>i.in).length;total+=n;
+      return `<details class="src ${its.length?'':'zero'}"><summary>${LABEL[k]}<span class="n">${n}${a.available&&a.available!==n?' of '+a.available:''}</span></summary><div class="items">${its.map(i=>`<div class="it ${i.in?'':'out'}"><div class="t">${esc(i.title)}</div>${i.meta?`<div class="m">${esc(i.meta)}${i.in?'':' · left out to fit the size budget'}</div>`:''}${i.text?`<div class="x">${esc(i.text)}</div>`:''}</div>`).join('')}</div></details>`}).join('');
+    $('#peekbody').innerHTML=html+`<div class="pnote">Highest priority first. This email, this thread and this chat are always included. About ${r.tokens} tokens${r.preview?' (preview)':''}.</div>`;
+    $('#peekn').textContent=total+(total==1?' item':' items');
+    document.querySelectorAll('#peekbody .src').forEach(el=>el.ontoggle=()=>{if(el.open)document.querySelectorAll('#peekbody .src').forEach(o=>{if(o!==el)o.open=false})});
+    document.querySelectorAll('#peekbody .it').forEach(el=>el.onclick=()=>el.classList.toggle('open'));
+  }catch(e){$('#peekbody').innerHTML='<div class="pnote" style="color:var(--err)">'+esc(e.message)+'</div>'}
+}
+const closePeek=()=>$('#veil').classList.remove('show');
+$('#peekx').onclick=closePeek; $('#veil').onclick=e=>{if(e.target.id==='veil')closePeek()}; document.addEventListener('keydown',e=>{if(e.key==='Escape')closePeek()});
+
+/* ---------- misc ---------- */
+$('#days').onchange=loadInbox; let qt=null; $('#q').oninput=e=>{filter=e.target.value.trim().toLowerCase(); clearTimeout(qt); qt=setTimeout(loadInbox,300)};
+let lastEmails=null, lastLoad=Date.now();
+async function pollStatus(){
+  try{const s=await api('/api/status'); const el=$('#sync'); const n=(s.emails||0).toLocaleString();
+    el.className='sync '+(s.phase==='error'?'bad':s.phase==='done'?'ok':s.phase==='off'?'':'busy');
+    el.innerHTML='<i></i><span>'+esc(s.phase==='error'?(s.message+' '+s.error):s.phase==='off'?'Not syncing with Gmail':s.message+' · '+n+' emails')+'</span>';
+    if(lastEmails!==null&&s.emails!==lastEmails&&!busy&&Date.now()-lastLoad>20000&&!filter) loadInbox(); lastEmails=s.emails;
+  }catch(e){}
+  setTimeout(pollStatus,4000);
+}
+/* what you were doing survives reloads and updates */
+(()=>{let S={}; try{S=JSON.parse(localStorage.getItem('ea_state_v2')||'{}')}catch(e){}
+  const into=(o,k)=>{if(S[k]) Object.assign(o,S[k])};
+  into(replies,'replies'); into(picks,'picks'); into(ovr,'ovr'); into(disc,'disc'); Object.keys(disc).forEach(k=>{disc[k].open=false}); into(expl,'expl'); into(crit,'crit'); Object.keys(crit).forEach(k=>{if(crit[k].err) delete crit[k]});  into(showDiff,'showDiff'); into(undoStack,'undoStack'); into(boxSnap,'boxSnap'); into(selDraft,'selDraft'); into(sel,'sel');
+  Object.values(disc).forEach(d=>{d.busy=false; (d.msgs||[]).forEach(m=>m.loading=false)});
+  const save=()=>{try{localStorage.setItem('ea_state_v2',JSON.stringify({replies,picks,ovr,disc,expl,crit,openD,showDiff,undoStack,boxSnap,selDraft,sel}))}catch(e){}};
+  setInterval(save,1000); addEventListener('beforeunload',save); document.addEventListener('visibilitychange',save)})();
+pollStatus(); loadInbox();
+</script></body></html>

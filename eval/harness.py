@@ -124,6 +124,7 @@ def score_one(system: str, case: dict, *, draft_fn, call_fn, judge_runs: int,
             "cost_usd": metrics.cost(out), "latency_s": metrics.latency(out),
             "judge_attempts": jd["attempts"], "judge_invalid_attempts": jd["invalid_attempts"],
             "error": "",
+            **(out.get("extra") or {}),
         }
         row["ref_judge_overall"] = "N/A"
         record.update({"prompt_facts": prompt_facts, "hard_tests": ht, "judge": jd})
@@ -157,30 +158,60 @@ def error_row(system: str, case: dict, exc: Exception) -> dict:
 
 def run_system(system: str, cases: list[dict], ts: str, *, draft_fn=None, call_fn=None,
                judge_runs: int = None, judge_reference: bool = False,
-               judge_max_attempts: int = None, quiet=False) -> list[dict]:
+               judge_max_attempts: int = None, quiet=False,
+               max_usd: float = None, resume: bool = False) -> list[dict]:
+    """Every finished case is written to disk at once ({ts}_{system}_rows.jsonl and _drafts.jsonl), so a crash or a
+    stop loses nothing. resume=True reads the rows already saved for this ts and runs only the cases still missing
+    or failed. max_usd stops the run (cleanly, with everything saved) once this process has spent that much."""
+    import providers
     draft_fn = draft_fn or SYSTEMS[system]
     call_fn = call_fn or metrics.call_judge_model
     RESULTS.mkdir(exist_ok=True)
-    rows, records = [], []
-    for i, case in enumerate(cases, 1):
-        try:
-            row, rec = score_one(system, case, draft_fn=draft_fn, call_fn=call_fn,
-                                 judge_runs=judge_runs, judge_reference=judge_reference,
-                                 judge_max_attempts=judge_max_attempts)
-            records.append(rec)
-        except Exception as e:
-            row = error_row(system, case, e)
+    rows_path = RESULTS / f"{ts}_{system}_rows.jsonl"
+    recs_path = RESULTS / f"{ts}_{system}_drafts.jsonl"
+    saved = {}
+    if resume and rows_path.exists():
+        for line in rows_path.open():
+            if line.strip():
+                r = json.loads(line)
+                saved[r["id"]] = r
+    keep = {k: v for k, v in saved.items() if not v.get("error")}
+    mode = "a" if resume else "w"
+    rows_f, recs_f = rows_path.open(mode), recs_path.open(mode)
+    rows = list(keep.values())
+    stopped = False
+    try:
+        for i, case in enumerate(cases, 1):
+            if case["id"] in keep:
+                continue
+            if max_usd and providers.SPENT["usd"] >= max_usd:
+                print(f"  STOP: spent ${providers.SPENT['usd']:.2f}, the cap is ${max_usd:.2f}. "
+                      f"Everything finished so far is saved. Continue with --resume {ts}", file=sys.stderr)
+                stopped = True
+                break
+            rec = None
+            try:
+                row, rec = score_one(system, case, draft_fn=draft_fn, call_fn=call_fn,
+                                     judge_runs=judge_runs, judge_reference=judge_reference,
+                                     judge_max_attempts=judge_max_attempts)
+            except Exception as e:
+                row = error_row(system, case, e)
+                if not quiet:
+                    print(f"  ! {case['id']} {row['error']}", file=sys.stderr)
+                    traceback.print_exc(file=sys.stderr)
+            rows.append(row)
+            rows_f.write(json.dumps(row) + "\n"); rows_f.flush()
+            if rec is not None:
+                recs_f.write(json.dumps(rec) + "\n"); recs_f.flush()
             if not quiet:
-                print(f"  ! {case['id']} {row['error']}", file=sys.stderr)
-                traceback.print_exc(file=sys.stderr)
-        rows.append(row)
-        if not quiet:
-            print(f"  {system} {i}/{len(cases)} {case['id']} "
-                  f"{'ERR' if row.get('error') else 'ok'}", file=sys.stderr)
+                print(f"  {system} {i}/{len(cases)} {case['id']} {'ERR' if row.get('error') else 'ok'}"
+                      f"  total spent ${providers.SPENT['usd']:.2f}", file=sys.stderr)
+    finally:
+        rows_f.close(); recs_f.close()
+    order = {c["id"]: n for n, c in enumerate(cases)}
+    rows.sort(key=lambda r: order.get(r["id"], 10**9))
     write_rows(RESULTS / f"{ts}_{system}.csv", rows)
-    with (RESULTS / f"{ts}_{system}_drafts.jsonl").open("w") as f:
-        for r in records:
-            f.write(json.dumps(r) + "\n")
+    run_system.stopped = stopped
     return rows
 
 
@@ -273,27 +304,41 @@ def main(argv=None):
     ap.add_argument("--system", required=True, choices=list(SYSTEMS) + ["all"])
     ap.add_argument("--split", default="dev", choices=["dev", "test"])
     ap.add_argument("--limit", type=int)
+    ap.add_argument("--cases", default=None, help="comma-separated case ids to run (e.g. c009,c011); applied after the split is loaded")
     ap.add_argument("--judge-runs", type=int, default=None,
                     help=f"valid judge responses required (default JUDGE_VALID_RUNS={metrics.config.JUDGE_VALID_RUNS})")
     ap.add_argument("--judge-max-attempts", type=int, default=None,
                     help=f"give up after this many judge calls (default JUDGE_MAX_ATTEMPTS={metrics.config.JUDGE_MAX_ATTEMPTS})")
     ap.add_argument("--judge-reference", action="store_true",
                     help="also score the owner's real reply with the rubric (adds judge calls per case)")
+    ap.add_argument("--max-usd", type=float, default=None,
+                    help="stop cleanly once this process has spent this many dollars (drafts and judges); finished cases stay saved")
+    ap.add_argument("--resume", metavar="TS", default=None,
+                    help="continue the run with this timestamp: finished cases are kept, missing or failed ones are run")
     ap.add_argument("--report-by", choices=["bucket"], default=None,
                     help="also print a breakdown by this case field (currently: bucket)")
     a = ap.parse_args(argv)
 
     if a.split == "test":
         print("WARNING: scoring the TEST split. Dev is the working split.", file=sys.stderr)
-    cases = load_cases(a.split, a.limit)
-    ts = datetime.now().strftime("%Y%m%d-%H%M%S")
+    cases = load_cases(a.split, None if a.cases else a.limit)
+    if a.cases:
+        want = [c.strip() for c in a.cases.split(",") if c.strip()]
+        cases = [c for c in cases if c["id"] in want]
+        missing = sorted(set(want) - {c["id"] for c in cases})
+        if missing:
+            sys.exit(f"--cases: not in the {a.split} split: {missing}")
+    ts = a.resume or datetime.now().strftime("%Y%m%d-%H%M%S")
     systems = list(SYSTEMS) if a.system == "all" else [a.system]
     summaries, breakdowns = [], []
     for sysname in systems:
         rows = run_system(sysname, cases, ts, judge_runs=a.judge_runs,
                           judge_reference=a.judge_reference,
-                          judge_max_attempts=a.judge_max_attempts)
+                          judge_max_attempts=a.judge_max_attempts,
+                          max_usd=a.max_usd, resume=bool(a.resume))
         summaries.append(summarize(sysname, rows, ts))
+        if getattr(run_system, "stopped", False):
+            break
         if a.report_by:
             breakdowns.extend(summarize_by(a.report_by, sysname, rows, ts))
     append_summary(summaries)

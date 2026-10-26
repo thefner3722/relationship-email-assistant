@@ -1,0 +1,44 @@
+=== c010 ===
+CHECK:
+- Ashley — incoming email: “From Ashley Baxter”; contact rule: opening with “Ashley,”.
+- Shirley Crenshaw — global rule: “always cc Vince's assistant Shirley Crenshaw”; incoming email addresses “Vince and Shirley.”
+- Monday, October 16, Faculty Club presentation, 7:00–9:00 — incoming email: “secured a room on campus at the Faculty Club for the presentation on Monday October 16th at 7:00 - 9:00.”
+- Seminar, 3:30–5:00 — incoming email: “present at the seminar from 3:30 - 5:00”; availability still needs confirmation from Professor Oren.
+- Professor Oren — past email: “Shmuel Oren” offered the Monday seminar; Vince told him “I shall shoot for October the 23rd.”
+- Next step, contact Professor Oren about October 16 — supported by Vince’s past email saying he was “working with our recruiter ... to finalize the date of the trip” and the contact objective to firm up the visit; not stated as a promise in the email.
+- Tomorrow’s team meeting and welcome — incoming email: “tomorrow at the Cal Berkeley Team Meeting” and “agenda for you to welcome the team.”
+- Vince — contact rule: “signing off simply ‘Vince’.”
+
+FINAL EMAIL:
+Cc: Shirley Crenshaw
+
+Ashley,
+
+October 16 works well for the Faculty Club presentation. I shall check with Professor Oren whether the 3:30–5:00 seminar can be moved from the 23rd to the 16th. I will welcome the team at tomorrow’s meeting; nothing to add to the agenda.
+
+Vince
+
+RATIONALE:
+I acknowledged the confirmed presentation and the agenda request while keeping the seminar subject to Professor Oren’s confirmation. Shirley is included because the scheduling rule requires her to be copied.
+
+=== c015 ===
+CHECK:
+- Darrell’s name: incoming email signed “Darrell.”
+- Darrell will be in Houston this week for a seminar: incoming email, “in Houston briefly this week for a seminar.”
+- Vince’s availability: NONE; the email does not claim he is free or promise a meeting.
+- Request for Darrell’s schedule: incoming email, “If you have a chance to meet, let me know.”
+- Credit paper is not ready to send: past email, “needs more work before we can send it to you.” Its current status is unknown, so the email asks for an update rather than claiming one.
+- Invoice for completed reviews: contact rule, “remind him to invoice for completed reviews”; past email, “we haven’t received your invoice for the last few model / paper reviews.” Whether he has since invoiced is unknown.
+- Signature “Vince”: global rule, “signing off simply as ‘Vince’.”
+
+FINAL EMAIL:
+Darrell
+
+It would be good to catch up while you are in Houston. What time might work for you? I cannot confirm my availability yet.
+
+I owe you an update on the credit paper; I do not have a reliable status to give you just now. And if your invoices for the earlier reviews are still outstanding, please send them along.
+
+Vince
+
+RATIONALE:
+I responded to the invitation without inventing a meeting time or confirming availability. I also addressed the outstanding credit-paper update and raised the past billing issue without assuming either has been resolved.

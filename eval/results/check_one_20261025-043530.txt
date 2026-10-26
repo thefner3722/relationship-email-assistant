@@ -1,0 +1,29 @@
+=== c010 ===
+CHECK:
+(none: the model skipped the check)
+
+FINAL EMAIL:
+Ashley,
+
+October 16 works for the presentation. I shall confirm with Professor Oren whether he can accommodate the 3:30–5:00 seminar that day; I had previously mentioned October 23 to him. I will welcome the team tomorrow. Nothing to add to the agenda.
+
+Please cc Shirley on the scheduling correspondence.
+
+Vince
+
+RATIONALE:
+I acknowledged the secured presentation date and the meeting agenda, while leaving the seminar unconfirmed because Oren has not agreed to October 16. I included Shirley as required for scheduling.
+
+=== c015 ===
+CHECK:
+(none: the model skipped the check)
+
+FINAL EMAIL:
+Darrell
+
+It would be good to catch up. Things are indeed very busy here, and I cannot yet say whether I can meet while you are in Houston. The credit paper still needs work before it is ready for your review.
+
+Vince
+
+RATIONALE:
+I acknowledged the invitation without inventing availability or promising a follow-up. I also addressed the outstanding credit-paper update, based on the last known status; its current status is uncertain.

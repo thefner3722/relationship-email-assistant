@@ -219,3 +219,30 @@ __marimo__/
 eval/data/raw/
 .DS_Store
 .idea/
+
+# private test cases and database copies
+sync/private/
+
+# Added for M3: never commit mailbox databases, Gmail tokens or Google app secrets
+*.db
+*.db-wal
+*.db-shm
+*.db.damaged*
+*.damaged*
+sync/token*.json
+sync/credentials.json
+sync/client_secret*.json
+.env*
+**/.env*
+.fuse_hidden*
+**/.fuse_hidden*
+sync/assistant_config.json
+sync/_tv.json
+
+# Not for the repository: accidental duplicates and a dev script with a personal address
+* 2.py
+* 3.py
+* 4.py
+* 5.py
+* 6.py
+sync/tool_check.py

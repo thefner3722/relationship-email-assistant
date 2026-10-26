@@ -134,6 +134,9 @@ def ollama_up() -> bool:
         return False
 
 
+SPENT = {"usd": 0.0}      # dollars spent by this process, every call included (drafts, judges, hard tests)
+
+
 def call_model(provider: str, model: str, prompt: str, *, max_tokens: int,
                temperature: float, cacheable: bool = False,
                reasoning_effort: str = None) -> dict:
@@ -145,6 +148,11 @@ def call_model(provider: str, model: str, prompt: str, *, max_tokens: int,
     text, p_tok, c_tok = ADAPTERS[provider](model, prompt, max_tokens, temperature,
                                             cacheable=cacheable,
                                             reasoning_effort=reasoning_effort)
+    try:                                           # running total of what this process has spent (used by the harness spend cap)
+        pi, po = config.price_for(model, provider)
+        SPENT["usd"] += (int(p_tok or 0) * pi + int(c_tok or 0) * po) / 1_000_000
+    except Exception:
+        pass
     return {
         "text": (text or "").strip(),
         "prompt_tokens": int(p_tok or 0),

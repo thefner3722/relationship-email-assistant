@@ -1,0 +1,5 @@
+ts,system,n,n_error,no_fabrication,no_contradicted_commitment,no_stale_item,no_new_commitment,all_hard_pass,specificity,mean_prompt_facts,judge_overall,judge_instructions_and_style,judge_aligns_with_objectives,judge_addresses_commitments,judge_accounts_for_context,ref_judge_overall,mean_cost_usd,mean_prompt_tokens,p50_latency_s
+20261025-025529,assistant_nosearch/buried_commitment,0,9,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A
+20261025-025529,assistant_nosearch/long_history,0,8,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A
+20261025-025529,assistant_nosearch/routine,0,5,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A
+20261025-025529,assistant_nosearch/stale_item,0,3,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A

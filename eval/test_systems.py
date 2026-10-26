@@ -47,8 +47,9 @@ def _patch_all(monkeypatch, calls):
         monkeypatch.setattr(mod, "call_model", fake_call(calls))
 
 
-def test_registry_has_three_systems():
-    assert set(SYSTEMS) == {"simple", "oss", "layer0"}
+def test_registry_has_the_baselines_and_the_assistant_systems():
+    assert {"simple", "oss", "layer0", "bare"} <= set(SYSTEMS)
+    assert {"assistant", "assistant_rerank", "assistant_nosearch", "assistant_critic"} <= set(SYSTEMS)
 
 
 def test_gen_reasoning_effort_reaches_the_draft_call(monkeypatch):

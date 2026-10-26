@@ -1,11 +1,120 @@
 # Relationship Email Assistant
 
-Per-contact email reply assistant, evaluated with a custom harness on real
-Enron correspondence (Vince Kaminski's mailbox, `maildir/kaminski-v/`).
+Per-contact email reply assistant. It reads your Gmail (read-only), drafts replies from the full history with each contact,
+and saves approved drafts as Gmail drafts. **Nothing is ever sent**: no code in this project sends email.
+It is evaluated with a custom harness on real Enron correspondence (Vince Kaminski's mailbox, `maildir/kaminski-v/`).
 
-**Status:** Milestone 2 — AI Engineering track (CIS 5980, Fall 2026)
+**Status:** Milestone 3 alpha, AI Engineering track (CIS 5980, Fall 2026)
 
-## Running the evaluation
+## Running the alpha application
+
+### What you need
+- Python 3.10+, macOS or Linux
+- An OpenAI API key
+- For your own mail only: a Google Cloud OAuth client (`credentials.json`, Gmail API enabled)
+
+### Install
+
+```
+git clone <repo-url> && cd relationship-email-assistant
+pip install -r requirements.txt
+cd sync
+```
+
+### Settings
+Create `sync/.env` (gitignored, never commit it):
+
+```
+OPENAI_API_KEY=sk-...
+```
+
+The model names and prices are set in `sync/models.py`. Every model call is metered and logged to the database.
+
+### Option A: try it on the public Enron data (no Gmail needed)
+
+On macOS, double-click `sync/Enron_Demo.command`. It makes a demo copy of the Enron database (building it from
+`eval/data/processed/` if needed; your own mail and Gmail are not touched), starts the web app and opens
+`http://127.0.0.1:5058`. Pick a thread and press Draft.
+
+Or from the command line:
+
+```
+cd sync
+python3 make_demo_db.py demo.db
+export ASSISTANT_DB=demo.db
+export ASSISTANT_ME=vince.kaminski@enron.com,j.kaminski@enron.com,vkaminski@aol.com
+python3 assistant.py inbox --days 36500
+python3 assistant.py draft "<thread id from the inbox list>"
+python3 assistant.py audit <draft_id>
+```
+
+The Enron mail is from 1999 to 2002, so `--days 36500` is needed for the inbox to list it.
+
+Example output (public Enron data):
+
+    $ python3 assistant.py inbox --days 36500
+    2002-01-30T22:02  Crenshaw, Shirley <shirley.crensha My interest and resume                       [no draft yet]
+        thread: enron:my interest and resume:1
+    2002-01-30T21:44  Crenshaw, Shirley <shirley.crensha Osman Sezgen's Laptop and Blackberry         [no draft yet]
+        thread: enron:osman sezgen's laptop and blackberry:1
+    2002-01-30T21:06  Dupont, Anita <anita.dupont@enron. 3:15 is fine for meeting with Christi        [no draft yet]
+        thread: enron:3:15 is fine for meeting with christi:1
+
+    $ python3 assistant.py draft "enron:my interest and resume:1"
+
+    DRAFT 1 (version 1)
+    ------------------------------------------------------------
+    Hi Shirley,
+
+    Thank you for taking the time to meet with me and for following up. I appreciate your interest in the position and hearing how your organizational skills and experience at Enron could help with the Estate. I’ll be in touch if I have any further questions.
+
+    Best,
+    Peter
+    ------------------------------------------------------------
+
+    This request cost about $0.015 (1 model calls).
+    Next:  audit 1   |   revise 1 "..."   |   approve 1
+
+Drafting costs about 1 to 3 cents per draft. Approve (saving a Gmail draft) needs a Gmail login, so skip it on the Enron data.
+
+### Option B: your own Gmail
+
+1. Put `credentials.json` (from Google Cloud) in `sync/`.
+2. Start the app: `python3 launcher.py --me you@gmail.com,other@alias.com`
+   (on macOS you can double-click `Open_Email_Assistant.command`). The first run opens a Google login (read-only).
+   Your addresses are remembered in `assistant_config.json`.
+3. The browser opens `http://127.0.0.1:5057`. Mail is synced in the background, newest first, then older mail in steps, up to three years back.
+   `--no-history` loads only new mail. `--no-sync` does not contact Gmail.
+4. Pick a contact or an email, press Draft, edit or ask for changes in plain words, then Approve.
+   Approve creates a Gmail draft in the same thread. Open Gmail and press Send yourself.
+
+Command line instead of the browser (same database and code):
+
+```
+python3 assistant.py inbox [--days 14]
+python3 assistant.py show <thread_id>
+python3 assistant.py draft <thread_id> [--request "..."]
+python3 assistant.py revise <draft_id> "make it shorter"
+python3 assistant.py edit <draft_id> --text "..."          # or --file reply.txt
+python3 assistant.py accept <draft_id> [--only 1,3]         # apply the critic's proposed edits
+python3 assistant.py audit <draft_id> [--full]              # what the model saw and which facts it used
+python3 assistant.py approve <draft_id>                     # saves a Gmail DRAFT, never sends
+python3 assistant.py reject <draft_id>
+```
+
+Options: `--critic` (review every draft, about double the cost), `--rerank` (turn on re-rank; off by default, about twice the cost and time,
+and not better in our test), `--no-search-tool`, `--time-weight`.
+The database is `assistant.db` in the current folder, or the path in `ASSISTANT_DB`.
+
+### Privacy
+The mailbox database, Gmail tokens, `credentials.json` and `.env` are gitignored. Email text goes only to the OpenAI API.
+
+### Known limitations
+See section 6 of the Milestone 3 report: invented commitments or facts, leakage between contacts,
+instructions written inside an incoming email, and a damaged database if it sits in a cloud-synced folder
+(keep it outside Desktop, Dropbox and iCloud).
+
+## Running the evaluation (harness)
 
 ### Install
 

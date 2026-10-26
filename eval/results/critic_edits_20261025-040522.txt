@@ -1,0 +1,30 @@
+=== c010: 1 round(s) of edits, 2 edit(s) applied ===
+-- critic pass 1: 2 edit(s) proposed
+   FIND:    I shall confirm the 3:30 seminar with Professor Oren
+   REPLACE: I shall check with Professor Oren whether the seminar can be held at 3:30 on October 16
+   REASON:  Oren has not confirmed the October 16 seminar or its time.
+   FIND:    Ashley,
+   REPLACE: Ashley,
+
+cc: Shirley Crenshaw
+   REASON:  The reply involves scheduling, so Shirley must be cc’d.
+-- critic pass 2: 0 edit(s) proposed
+-- final draft:
+Ashley,
+
+cc: Shirley Crenshaw
+
+October 16 works well for the presentation. I shall check with Professor Oren whether the seminar can be held at 3:30 on October 16 and let him know we are targeting that date rather than October 23. I will welcome the team tomorrow; nothing to add to the agenda.
+
+Vince
+
+=== c015: 0 round(s) of edits, 0 edit(s) applied ===
+-- critic pass 1: 0 edit(s) proposed
+-- final draft:
+Darrell
+
+It would be good to catch up. Things are indeed very busy here, but please let me know when you will be in Houston and I shall see whether we can find time to meet.
+
+The credit paper still needs work before I can send it to you. I shall update you when we speak. Please also send an invoice for any completed reviews that remain unbilled.
+
+Vince

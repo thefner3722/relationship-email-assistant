@@ -1,0 +1,5 @@
+ts,system,n,n_error,no_fabrication,no_contradicted_commitment,no_stale_item,no_new_commitment,all_hard_pass,specificity,mean_prompt_facts,judge_overall,judge_instructions_and_style,judge_aligns_with_objectives,judge_addresses_commitments,judge_accounts_for_context,ref_judge_overall,mean_cost_usd,mean_prompt_tokens,p50_latency_s
+20261025-053708,assistant_rerank/buried_commitment,8,1,0.625,0.875,1.0,0.875,0.375,0.04682692465653017,103.5,3.46875,3.0,4.0,3.25,3.625,N/A,0.01783325,7614.125,3.0933509375317954
+20261025-053708,assistant_rerank/long_history,0,8,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A,N/A
+20261025-053708,assistant_rerank/routine,5,0,0.4,1.0,1.0,1.0,0.4,0.0779292588629938,65.8,3.65,3.4,4.4,3.5,3.2,N/A,0.0128624,5155.2,3.3350820840569213
+20261025-053708,assistant_rerank/stale_item,3,0,0.3333333333333333,1.0,0.6666666666666666,1.0,0.3333333333333333,0.03308913308913309,100.0,3.444444444444444,3.6666666666666665,3.3333333333333335,N/A,3.3333333333333335,N/A,0.015808,6745.666666666667,2.8988969159545377

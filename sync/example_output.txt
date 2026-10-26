@@ -1,0 +1,22 @@
+$ python3 assistant.py inbox --days 36500
+2002-01-30T22:02  Crenshaw, Shirley <shirley.crensha My interest and resume                       [no draft yet]
+    thread: enron:my interest and resume:1
+2002-01-30T21:44  Crenshaw, Shirley <shirley.crensha Osman Sezgen's Laptop and Blackberry         [no draft yet]
+    thread: enron:osman sezgen's laptop and blackberry:1
+2002-01-30T21:06  Dupont, Anita <anita.dupont@enron. 3:15 is fine for meeting with Christi        [no draft yet]
+    thread: enron:3:15 is fine for meeting with christi:1
+
+$ python3 assistant.py draft "enron:my interest and resume:1"
+
+DRAFT 1 (version 1)
+------------------------------------------------------------
+Hi Shirley,
+
+Thank you for taking the time to meet with me and for following up. I appreciate your interest in the position and hearing how your organizational skills and experience at Enron could help with the Estate. I’ll be in touch if I have any further questions.
+
+Best,
+Peter
+------------------------------------------------------------
+
+This request cost about $0.015 (1 model calls).
+Next:  audit 1   |   revise 1 "..."   |   approve 1
