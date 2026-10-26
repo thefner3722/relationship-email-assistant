@@ -83,7 +83,7 @@ Drafting costs about 1 to 3 cents per draft. Approve (saving a Gmail draft) need
 2. Start the app: `python3 launcher.py --me you@gmail.com,other@alias.com`
    (on macOS you can double-click `Open_Email_Assistant.command`). The first run opens a Google login (read-only).
    Your addresses are remembered in `assistant_config.json`.
-3. The browser opens `http://127.0.0.1:5057`. Mail is synced in the background, newest first, then older mail in steps, up to three years back.
+3. The browser opens `http://127.0.0.1:5057`. Mail is synced in the background, newest first, then older mail in steps, up to two years back.
    `--no-history` loads only new mail. `--no-sync` does not contact Gmail.
 4. Pick a contact or an email, press Draft, edit or ask for changes in plain words, then Approve.
    Approve creates a Gmail draft in the same thread. Open Gmail and press Send yourself.

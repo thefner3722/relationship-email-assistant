@@ -1,7 +1,7 @@
 """Start the whole app: python3 launcher.py   (or double-click start.command)
 
 Opens your browser on the app, logs in to Gmail (first time only), and keeps your mail up to date in the background,
-including loading the last three years of mail in steps. Your addresses are asked once and remembered in assistant_config.json.
+including loading the last two years of mail in steps. Your addresses are asked once and remembered in assistant_config.json.
   --no-history   only new mail, do not load older mail     --no-sync   do not talk to Gmail at all
 """
 import argparse, json, os, sys, threading, time, webbrowser
