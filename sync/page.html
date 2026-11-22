@@ -356,7 +356,7 @@ async function onYes(){
 
 /* ---------- right: assistant ---------- */
 const fmtD=t=>{const d=new Date(t); return isNaN(d)?String(t).slice(0,16).replace('T',' '):d.toLocaleDateString('en-GB',{day:'numeric',month:'short'})+', '+d.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})};
-const nm0=e=>(e.name||nameOf(e.from)).split(' ')[0];
+const nm0=e=>{const n=(e.name||nameOf(e.from)).trim(), c=n.indexOf(','); return ((c>0&&n.slice(c+1).trim())||n).split(' ')[0].replace(/,$/,'')}; // first name; "Crenshaw, Shirley" gives Shirley
 let boxMatch=null, chatThread=null, selNow=null, undoStack={}, showDiff={}, signed={}, boxSnap={}, openD={}, expl={}, explaining={}, crit={};
 const EDIT_REQ="Edit my draft in place. Keep my wording and voice. Fix mistakes, anything unclear, tone problems, and anything the email I'm replying to asks that I haven't answered. Change only what's needed.";
 function wdiff(a,b){const A=a.split(/(\s+)/),B=b.split(/(\s+)/),n=A.length,m=B.length,L=Array.from({length:n+1},()=>new Array(m+1).fill(0));for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i][j]=A[i]===B[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);let i=0,j=0,o='';while(i<n&&j<m){if(A[i]===B[j]){o+=esc(A[i]);i++;j++}else if(L[i+1][j]>=L[i][j+1]){o+='<del>'+esc(A[i])+'</del>';i++}else{o+='<ins>'+esc(B[j])+'</ins>';j++}}while(i<n)o+='<del>'+esc(A[i++])+'</del>';while(j<m)o+='<ins>'+esc(B[j++])+'</ins>';return o}
