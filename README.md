@@ -4,7 +4,37 @@ Per-contact email reply assistant. It reads your Gmail (read-only), drafts repli
 and saves approved drafts as Gmail drafts. **Nothing is ever sent**: no code in this project sends email.
 It is evaluated with a custom harness on real Enron correspondence (Vince Kaminski's mailbox, `maildir/kaminski-v/`).
 
-**Status:** Milestone 3 alpha, AI Engineering track (CIS 5980, Fall 2026)
+**Status:** Milestone 4 release candidate, AI Engineering track (CIS 5980, Fall 2026)
+
+**Demo video:** [to add: link]
+
+## Quick start: run it in a container (Milestone 4)
+
+The image holds the app and a demo mailbox built from public Enron emails. No Gmail is needed. The only secret is an
+OpenAI key, which is given when the container starts and is not stored in the image.
+
+```
+git clone https://github.com/thefner3722/relationship-email-assistant
+cd relationship-email-assistant
+cp eval/.env.example eval/.env        # then put your OpenAI key in eval/.env
+docker build -t email-assistant .
+docker run --rm -p 5058:5058 --env-file eval/.env email-assistant
+```
+
+Then open http://127.0.0.1:5058, open a thread and ask for a draft. Approving a draft saves it to Gmail, so it needs
+your own Gmail and is not part of the demo mailbox.
+
+## Reproducing the Milestone 4 results
+
+```
+python -m pytest -q                      # 219 tests, no key needed
+python eval/reproduce.py                 # rebuilds docs/m4_results.md from the saved result files, no model calls
+python eval/reproduce.py --commands      # prints the commands that produce the result files again (these cost money)
+python sync/show_trace.py <draft id>     # the step trace of one draft
+```
+
+The report text is in `docs/m4_report.md`, the tables in `docs/m4_results.md` and the architecture diagram in
+`docs/architecture.png`.
 
 ## Running the alpha application
 
