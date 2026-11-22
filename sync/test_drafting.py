@@ -236,3 +236,36 @@ def test_parse_answer_check_email_rationale():
     assert body.strip() == "Hi Anna, Friday." and rat == "Answers the deck question." and check == "- deck: Friday (thread)"
     assert d.parse_answer("Hi Anna") == ("Hi Anna", "", "")
     assert d.parse_answer("Hi Anna\n---RATIONALE---\nok") == ("Hi Anna\n", "ok", "")
+
+
+def test_change_request_also_returns_the_reasons_for_its_edits_in_the_same_call():
+    con = setup()
+    new = "Hi Anna, the deck is on its way today, sorry for the wait. Best, Thomas"
+    notes = '\n---EDITS---\n{"edits":[{"old":"today.","new":"today, sorry for the wait.","importance":"medium","why":"No apology for the delay. Adds one."}]}'
+    drafter = Script(DRAFT, new + notes)
+    ctx = make(con, drafter, Script(), max_rounds=0)
+    r1 = d.write_reply(con, ctx, "gmail:T1")
+    assert d.EDITS_MARK not in drafter.calls[0][1]                               # a fresh draft is not asked for edit notes
+    r2 = d.revise(con, ctx, r1["draft_id"], "apologise for the delay")
+    assert d.EDITS_MARK in drafter.calls[1][1] and len(drafter.calls) == 2       # asked in the same call, no extra call
+    assert r2["body"] == new and "EDITS" not in r2["body"]                        # the list is not part of the email
+    drafts = d.thread_view(con, "gmail:T1", ME)["drafts"]
+    assert drafts[0]["edit_notes"] == [] and drafts[1]["edit_notes"][0]["importance"] == "medium"
+
+
+def test_every_draft_request_leaves_a_step_trace_linked_to_its_draft():
+    import show_trace as trace_cli
+    con = setup()
+    ctx = make(con, Script(DRAFT, "Hi Anna, the deck comes today. Best, Thomas"), Script(), max_rounds=0)
+    r1 = d.write_reply(con, ctx, "gmail:T1")
+    steps = db.trace_steps(con, r1["draft_id"])
+    assert [s["step"] for s in steps] == ["request", "retrieval", "context", "model_call", "output"]
+    assert len({s["trace_id"] for s in steps}) == 1 and all(s["draft_id"] == r1["draft_id"] for s in steps)   # one id, linked to the draft
+    assert steps[0]["detail"]["kind"] == "new draft" and steps[3]["detail"]["model"] == "d-model" and steps[4]["detail"]["draft_id"] == r1["draft_id"]
+    assert "the deck" not in json.dumps(steps)                                                               # no email text in the trace
+    r2 = d.revise(con, ctx, r1["draft_id"], "shorter")
+    s2 = db.trace_steps(con, r2["draft_id"])
+    assert s2[0]["detail"]["kind"] == "change request" and s2[0]["detail"]["user_request"] == "shorter" and s2[0]["trace_id"] != steps[0]["trace_id"]
+    assert db.trace_steps(con)[0]["trace_id"] == s2[0]["trace_id"]                                           # no draft named: the latest request
+    out = trace_cli.render(s2)
+    assert "model_call" in out and "change request" in out

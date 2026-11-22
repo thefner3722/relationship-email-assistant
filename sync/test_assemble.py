@@ -47,7 +47,7 @@ def test_sources_ordered_labelled_and_no_peeking():
     assert pos("GLOBAL RULES") < pos("OTHER MEMORY") < pos("EARLIER CHATS") < pos("UPLOADED FILES") < pos("OPEN COMMITMENTS") \
         < pos("PAST EMAILS FOUND") < pos("CONTACT RULES") < pos("EARLIER EMAILS IN THIS THREAD") < pos("THE EMAIL YOU ARE REPLYING TO") \
         < pos("THIS CHAT SO FAR") < pos("YOUR LATEST REQUEST")
-    assert r["version"] == "m2" and r["system"] == a.SYSTEM_M2
+    assert r["version"] == "m2v11" and r["system"] == a.SYSTEM_M2V11        # the app's default prompt since M4
     assert "1. this chat and the latest request" in r["system"] and "8. global rules" in r["system"]
     assert "From YOU" in u and "From Anna" in u                                   # your own emails are marked
 
@@ -139,7 +139,10 @@ def test_prompt_versions_choose_system_and_order(monkeypatch):
     kw = dict(request="Make it short.", session_id=s, search_ids=[e["other_thread"]], my_addresses=ME)
     monkeypatch.delenv("ASSISTANT_PROMPT", raising=False)
     monkeypatch.delenv("ASSISTANT_NO_CHECK", raising=False)
-    assert a.assemble(con, cid, "anna@firm.com", inc, **kw)["version"] == "m2"
+    assert a.assemble(con, cid, "anna@firm.com", inc, **kw)["version"] == "m2v11"        # nothing asked for: the M4 default
+    monkeypatch.setenv("ASSISTANT_PROMPT", "m2")
+    assert a.assemble(con, cid, "anna@firm.com", inc, **kw)["version"] == "m2"           # the Milestone 3 prompt can still be asked for
+    monkeypatch.delenv("ASSISTANT_PROMPT", raising=False)
     assert "---RATIONALE---" not in a.SYSTEM_M2 and "CHECK:" not in a.SYSTEM_M2        # the M2 prompt asks for the email only
     monkeypatch.setenv("ASSISTANT_NO_CHECK", "1")
     assert a.assemble(con, cid, "anna@firm.com", inc, **kw)["version"] == "nocheck"      # the older switch still works

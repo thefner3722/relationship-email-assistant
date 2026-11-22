@@ -1,0 +1,28 @@
+# Kept out of the image: secrets, private mail, and anything not needed to run.
+.git
+.github
+.idea
+.venv
+.pytest_cache
+**/__pycache__
+**/.DS_Store
+# secrets: passed in at run time, never baked in
+**/.env
+**/.env *
+**/token.json*
+**/credentials.json
+**/assistant_config.json
+# private or large data
+# every database file, including damaged copies such as assistant.db.damaged-<date> (these hold private mail)
+**/*.db
+**/*.db-*
+**/*.db.*
+sync/private
+eval/data/raw
+# logs and local clutter
+**/*.log
+**/* 2.py
+.write_test2
+**/_to_delete
+**/*.bak
+**/*.bak2

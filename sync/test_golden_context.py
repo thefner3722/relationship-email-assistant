@@ -1,9 +1,13 @@
 import json, os
+import pytest
 import db, golden_context as g
 
-P = "/mnt/user-data/attachments/f2722e57-2e3d-5139-b77b-7db500488b92/"
-CASES = [json.loads(l) for l in open(P + "86f6c0d2-golden_set.jsonl")]
-EVAL_DB = "/home/claude/p3/run/enron_eval.db"
+# Paths inside the repository (M4 fix: they used to point at one machine, so the test file could not even be loaded elsewhere).
+HERE = os.path.dirname(os.path.abspath(__file__))
+CASES = [json.loads(l) for l in open(os.path.join(HERE, "..", "eval", "data", "golden_set.jsonl"), encoding="utf-8")]
+EVAL_DB = os.environ.get("ASSISTANT_EVAL_DB") or os.path.join(HERE, "enron_eval.db")
+if not os.path.exists(EVAL_DB):      # the Enron database is built locally (python make_demo_db.py) and is not in git
+    pytest.skip("enron_eval.db is not built; run: python sync/make_demo_db.py", allow_module_level=True)
 
 
 def case(cid):

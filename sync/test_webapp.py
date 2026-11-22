@@ -174,3 +174,108 @@ def test_you_can_discuss_one_edit_and_get_new_wording_for_just_that_edit():
     assert d["answer"] == "I can soften it." and d["replacement"].startswith("it would be great")
     assert len(c.get("/api/thread/gmail%3AT1").get_json()["chat"]) == before
     assert c.post("/api/discuss", json={"draft_id": r["draft_id"], "edit": {}, "request": ""}).status_code == 400
+
+
+def test_contact_objectives_and_instructions_can_be_read_saved_and_suggested():
+    drafter = Script(json.dumps({"add": "- Get the budget approved."}), DRAFT)
+    c, _ = make_app(drafter=drafter)
+    r = c.get("/api/rules?thread_id=gmail:T1").get_json()
+    assert r["address"] == "anna@firm.com" and r["objectives"] == "" and r["instructions"] == ""       # nothing set yet
+    s = c.post("/api/rules/suggest", json={"thread_id": "gmail:T1", "part": "objectives", "current": "Stay in touch."}).get_json()
+    assert s["part"] == "objectives" and s["add"] == "- Get the budget approved."                       # only lines to add, for one part
+    assert "Stay in touch." in drafter.calls[-1][1]                                                      # the model sees what you already wrote
+    assert c.get("/api/rules?thread_id=gmail:T1").get_json()["objectives"] == ""                       # a suggestion saves nothing
+    r = c.post("/api/rules", json={"thread_id": "gmail:T1", "objectives": "Keep the deal warm.", "instructions": "Never promise dates."}).get_json()
+    assert r["objectives"] == "Keep the deal warm." and r["instructions"] == "Never promise dates."
+    prev = c.get("/api/context?thread_id=gmail:T1").get_json()                                          # rules saved today apply to an email that arrived earlier
+    assert next(a for a in prev["audit"] if a["source"] == "contact_rules")["included"] == 1
+    c.post("/api/draft", json={"thread_id": "gmail:T1"})                                                # and the next draft's prompt gets both parts
+    prompt = drafter.calls[-1][0] + drafter.calls[-1][1]
+    assert "OBJECTIVES:\nKeep the deal warm." in prompt and "INSTRUCTIONS:\nNever promise dates." in prompt
+    assert drafting.split_rules("Warm, never promise dates.") == ("", "Warm, never promise dates.")      # older rules without headings
+
+
+def test_global_rules_can_be_read_saved_and_a_writing_style_generated_from_your_sent_emails():
+    drafter = Script(DRAFT)
+    c, _ = make_app(drafter=drafter, sent=True)
+    assert c.get("/api/global-rules").get_json()["text"] == ""
+    bad = c.post("/api/global-rules/style", json={"n": 50})                                            # one sent email is too few to describe a style
+    assert bad.status_code >= 400 and "too few" in bad.get_json()["error"]
+    r = c.post("/api/global-rules", json={"text": "No emojis.\n\nWRITING STYLE:\n- Short."}).get_json()
+    assert r["text"].startswith("No emojis.")
+    c.post("/api/draft", json={"thread_id": "gmail:T1"})                                               # used in the next draft, also for an email that arrived before today
+    prompt = drafter.calls[-1][0] + drafter.calls[-1][1]
+    assert "No emojis." in prompt and "WRITING STYLE:" in prompt
+    assert drafting._own_text("Thanks, see you then.\n\nOn Mon, Anna wrote:\n> Can you come?") == "Thanks, see you then."
+
+
+def test_memory_facts_about_a_contact_can_be_read_saved_suggested_and_reach_the_prompt():
+    drafter = Script(json.dumps({"add": "- Anna runs the budget process."}), DRAFT)
+    c, _ = make_app(drafter=drafter)
+    assert c.get("/api/memory?thread_id=gmail:T1").get_json()["facts"] == []
+    s = c.post("/api/memory/suggest", json={"thread_id": "gmail:T1", "current": "- Met at the offsite."}).get_json()
+    assert s["add"] == "- Anna runs the budget process." and "Met at the offsite." in drafter.calls[-1][1]
+    assert c.get("/api/memory?thread_id=gmail:T1").get_json()["facts"] == []                            # a suggestion saves nothing
+    r = c.post("/api/memory", json={"thread_id": "gmail:T1", "text": "- Met at the offsite.\n- Anna runs the budget process."}).get_json()
+    assert r["facts"] == ["Met at the offsite.", "Anna runs the budget process."]
+    r = c.post("/api/memory", json={"thread_id": "gmail:T1", "text": "Anna runs the budget process.\nPrefers short emails."}).get_json()
+    assert r["facts"] == ["Anna runs the budget process.", "Prefers short emails."]                     # a removed line is retired, a new one added
+    c.post("/api/draft", json={"thread_id": "gmail:T1"})                                                # facts saved today reach a reply to an earlier email
+    prompt = drafter.calls[-1][0] + drafter.calls[-1][1]
+    assert "- Prefers short emails." in prompt and "Met at the offsite." not in prompt
+
+
+def test_contact_summary_is_kept_with_the_memory_and_reaches_the_prompt():
+    drafter = Script(json.dumps({"add": "She approved the budget in October."}), DRAFT)
+    c, _ = make_app(drafter=drafter)
+    s = c.post("/api/memory/summary", json={"thread_id": "gmail:T1", "current": "Anna is the finance lead."}).get_json()
+    assert s["add"] == "She approved the budget in October." and "Anna is the finance lead." in drafter.calls[-1][1]
+    r = c.post("/api/memory", json={"thread_id": "gmail:T1", "text": "- Prefers short emails.", "summary": "Anna is the finance lead.\nShe approved the budget in October."}).get_json()
+    assert r["summary"] == "Anna is the finance lead. She approved the budget in October." and r["facts"] == ["Prefers short emails."]
+    c.post("/api/draft", json={"thread_id": "gmail:T1"})
+    prompt = drafter.calls[-1][0] + drafter.calls[-1][1]
+    assert "- Summary: Anna is the finance lead." in prompt and "- Prefers short emails." in prompt
+    r = c.post("/api/memory", json={"thread_id": "gmail:T1", "text": "- Prefers short emails.", "summary": ""}).get_json()
+    assert r["summary"] == "" and r["facts"] == ["Prefers short emails."]                               # clearing the summary keeps the facts
+
+
+def test_commitments_can_be_typed_in_edited_and_updated_from_the_emails():
+    drafter = Script(DRAFT)
+    c, _ = make_app(drafter=drafter)                                    # make_app's commitments model answers: one new commitment, "Send the deck"
+    assert c.get("/api/commitments?thread_id=gmail:T1").get_json()["to_them"] == []
+    r = c.post("/api/commitments", json={"thread_id": "gmail:T1", "to_them": "- Send the deck by Friday", "to_you": "Confirm the budget"}).get_json()
+    assert r["to_them"] == ["Send the deck by Friday"] and r["to_you"] == ["Confirm the budget"]
+    c.post("/api/draft", json={"thread_id": "gmail:T1"})                # typed in today, used for a reply to an earlier email
+    prompt = drafter.calls[-1][0] + drafter.calls[-1][1]
+    assert "(you owe) Send the deck by Friday" in prompt and "(they owe you) Confirm the budget" in prompt
+    r = c.post("/api/commitments", json={"thread_id": "gmail:T1", "to_them": "", "to_you": "Confirm the budget"}).get_json()
+    assert r["to_them"] == [] and r["to_you"] == ["Confirm the budget"]  # a deleted line is closed
+    assert [(d["text"], d["side"], d["how"]) for d in r["done"]] == [("Send the deck by Friday", "to them", "removed")]   # and it is in the log
+    u = c.post("/api/commitments/update", json={"thread_id": "gmail:T1"}).get_json()
+    assert u["stats"]["emails_read"] >= 1 and "to_you" in u               # the reader ran over the contact's emails
+
+
+def test_commitments_are_updated_before_a_draft_only_when_switched_on_and_only_when_emails_are_new():
+    drafter = Script(DRAFT, DRAFT, DRAFT)
+    c, _ = make_app(drafter=drafter)
+    r = c.post("/api/draft", json={"thread_id": "gmail:T1"}).get_json()
+    assert r["commitments_update"] is None                                                          # switched off: nothing is read
+    r = c.post("/api/draft", json={"thread_id": "gmail:T1", "new_chat": True, "auto_commitments": True}).get_json()
+    assert r["commitments_update"]["emails_read"] == 1 and r["commitments_update"]["model_calls"] == 1   # switched on: the new email is read first
+    r = c.post("/api/draft", json={"thread_id": "gmail:T1", "new_chat": True, "auto_commitments": True}).get_json()
+    assert r["commitments_update"] is None                                                          # nothing new since: no call
+
+
+def test_a_file_can_be_uploaded_for_a_contact_listed_used_in_the_prompt_and_removed():
+    import io
+    drafter = Script(DRAFT, DRAFT)
+    c, _ = make_app(drafter=drafter)
+    assert c.get("/api/uploads?thread_id=gmail:T1").get_json()["files"] == []
+    r = c.post("/api/uploads", data={"thread_id": "gmail:T1", "file": (io.BytesIO(b"The budget ceiling is 40,000 euro."), "brief.txt")}, content_type="multipart/form-data").get_json()
+    assert [f["filename"] for f in r["files"]] == ["brief.txt"]
+    c.post("/api/draft", json={"thread_id": "gmail:T1"})                                           # uploaded today, used for a reply to an earlier email
+    assert "The budget ceiling is 40,000 euro." in drafter.calls[-1][0] + drafter.calls[-1][1]
+    bad = c.post("/api/uploads", data={"thread_id": "gmail:T1", "file": (io.BytesIO(b"x"), "photo.png")}, content_type="multipart/form-data")
+    assert bad.status_code >= 400 and "Unsupported file type" in bad.get_json()["error"]
+    r = c.post("/api/uploads/remove", json={"thread_id": "gmail:T1", "id": r["files"][0]["id"]}).get_json()
+    assert r["files"] == []

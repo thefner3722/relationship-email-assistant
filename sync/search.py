@@ -129,6 +129,21 @@ def merge_ranked(lists, k=60):
     return [{**info[i], "score": s} for i, s in sorted(score.items(), key=lambda x: (-x[1], x[0]))]
 
 
+def keep_best(merged, lists, n):
+    """The best n hits of each list always stay at the front, taking turns; the rest keeps its merged order (M4, to-do item 1h).
+    Why: in the merged ranking an email scores by its place in BOTH lists. An email that is first for the keywords but missing from
+    the meaning list (or the other way round) can be pushed out of the top 20 by emails that are only middling in both. That is
+    how a fact stated once early in a very long thread was lost: in the long-thread safety cases keyword search ranked the email
+    with the fact first, and the draft still did not get it."""
+    seen, front = set(), []
+    for rank in range(n):
+        for lst in lists:
+            if rank < len(lst) and lst[rank]["email_id"] not in seen:
+                seen.add(lst[rank]["email_id"]); front.append(lst[rank]["email_id"])
+    by = {r["email_id"]: r for r in merged}
+    return [by[i] for i in front if i in by] + [r for r in merged if r["email_id"] not in seen]
+
+
 def merge_union(lists):
     """Takes turns: best of list 1, best of list 2, ..., then second of list 1, ... No list can push another out."""
     seen, out = set(), []
@@ -232,7 +247,7 @@ def fit_budget(con, results, max_chars):
 def search(con, address, query, *, keyword=True, vector=True, use_rerank=False, time_weight=0.0, half_life_days=90.0,
            k=20, pool_k=50, before=None,
            embed=None, embed_model=None, call_model=None, max_chars=None, merge="rrf", rerank_pool=None, queries=None,
-           skip_if_fits=False):
+           skip_if_fits=False, keep_top=0):
     """Finds the emails most useful for `query` in the contact's pool before `before`.
     keyword / vector / use_rerank / time_weight (0 = off) switch each part on or off (for the on/off comparison).
     Returns {"results": [{email_id, sent_at, subject, score}], "info": {...}}."""
@@ -256,6 +271,8 @@ def search(con, address, query, *, keyword=True, vector=True, use_rerank=False, 
         if vector:
             lists.append(search_vector(con, address, q, embed, embed_model, pool_k, pool=emails))
     merged = lists[0] if len(lists) == 1 else (merge_union(lists) if merge == "union" else merge_ranked(lists))
+    if keep_top and keyword and vector:
+        merged = keep_best(merged, lists[:2], keep_top)       # lists[:2] = the keyword and the meaning list of the main query
     info = {"pool": len(emails), "candidates": len(merged), "rerank": None}
     if time_weight:
         from datetime import datetime

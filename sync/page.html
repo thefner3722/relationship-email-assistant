@@ -100,15 +100,18 @@ button:disabled{opacity:.45;cursor:wait}
 .sep{align-self:stretch;font-size:11.5px;color:var(--mute);text-align:center;margin:8px 0 2px;border-top:1px solid var(--line);padding-top:8px}
 .er{padding:2px 0}.dsc{margin-left:22px;font-size:12px;color:#9aa8ff;cursor:pointer}.dsc:hover{text-decoration:underline}
 .disc{display:flex;flex-direction:column;align-items:stretch;margin:6px 0 10px 22px;padding:8px 10px;border-left:2px solid #4a56b8;background:rgba(107,124,255,.07);border-radius:0 8px 8px 0;font-size:12.5px}
-.dm{padding:3px 0;line-height:1.45}.dm.user{align-self:flex-end;max-width:85%;text-align:right;background:#2a2f55;color:#e6e8ff;border-radius:12px 12px 2px 12px;padding:5px 10px;margin:4px 0}.sug{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:4px 10px;margin:6px 0;padding:6px 9px;border:1px solid #2c3566;border-radius:10px;background:var(--panel)}.sug.cur{border-color:#4a8f5c}.sug .sl{font-size:11px;color:var(--mute);min-width:18px}.sug .ed{min-width:0;font-size:13.5px;line-height:1.5}.sug .sa{display:flex;align-items:center;gap:10px;margin:0}.sug .sa a{font-size:12px;color:#9aa8ff;cursor:pointer}.sug .b{padding:2px 10px;font-size:12px;border-radius:8px;font-weight:500}.dm.more{grid-column:2/-1;color:#cfcfd6;margin-top:2px}
+.dm{padding:3px 0;line-height:1.45}.dm.user{align-self:flex-end;max-width:85%;text-align:right;background:#2a2f55;color:#e6e8ff;border-radius:12px 12px 2px 12px;padding:5px 10px;margin:4px 0}.sug{display:grid;grid-template-columns:22px minmax(0,1fr) auto;align-items:center;gap:4px 10px;margin:6px 0;padding:6px 9px;border:1px solid #2c3566;border-radius:10px;background:var(--panel)}.sug.cur{border-color:#4a8f5c}.sug .sl{font-size:11px;color:var(--mute);min-width:18px}.sug .ed{min-width:0;font-size:13.5px;line-height:1.5}.sug .sa{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin:0;min-width:84px;min-height:28px}.sug .sa a{font-size:12px;color:#9aa8ff;cursor:pointer}.sug .b{padding:2px 10px;font-size:12px;border-radius:8px;font-weight:500}/* Room for the scroll bar is always kept, so text and boxes do not change width or jump when the scroll bar appears. */
+#chat,#chg,#body,.dr .c,.rules textarea,#peekbody,.items{scrollbar-gutter:stable}
+.dm.hint{font-size:10px;line-height:1.3;color:var(--mute);opacity:.6}.dm.more{grid-column:2/-1;color:var(--mute);font-size:11px;line-height:1.35;margin-top:2px;font-style:italic}
 .dchips{margin:6px 0}.dchips a{margin-right:10px;font-size:12px;color:#9aa8ff;cursor:pointer}.dask{display:flex;gap:6px}.dask input{flex:1;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:5px 9px;font-size:12.5px;min-width:0}.dask button{border:0;background:var(--accent);color:#fff;border-radius:8px;width:28px;cursor:pointer}
 .pv{font-size:12.5px;color:var(--mute);margin-top:4px;line-height:1.45}
 .dr.cur{border-color:#4a56b8}.dr .c{max-height:110px}
 .dr{align-self:stretch;background:var(--panel);border:1px solid var(--line);border-radius:13px;padding:11px 13px}
 .dr .h{font-size:11.5px;color:var(--mute);margin-bottom:6px}
 .dr .c{white-space:pre-wrap;font-size:13.5px;line-height:1.55;max-height:220px;overflow:auto}
-.dr .fb{margin-top:9px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px;line-height:1.5;color:var(--ink)}.dr .fb a{color:#9aa8ff;cursor:pointer;margin-left:6px;font-size:12px}.dr .fb .fd{margin-top:5px;color:var(--mute)}.dr .rejn{opacity:.45;text-decoration:line-through}.dr .nochg{font-size:12px;color:var(--mute);margin-top:6px}
+.dr .fb{margin-top:9px;padding-top:8px;border-top:1px solid var(--line);font-size:12px;line-height:1.45;color:var(--mute);font-style:italic}.dr .fb b,.dr .fb a,.dr .fb .fd{font-style:normal}.dr .fb a{color:#9aa8ff;cursor:pointer;margin-left:6px;font-size:12px}.dr .fb .fd{margin-top:5px;color:var(--ink)}.dr .rejn{opacity:.45;text-decoration:line-through}.dr .nochg{font-size:12px;color:var(--mute);margin-top:6px}
 .dr .a{display:flex;align-items:center;gap:10px;margin-top:9px}
+.dr .a button.b{min-width:136px;text-align:center}   /* Use this draft and Undo use draft: same size, so the row does not shift when one replaces the other */
 .dr .a a{font-size:12px;color:#9aa8ff;cursor:pointer;text-decoration:none}.dr .a a:hover{text-decoration:underline}
 .dr.used{border-color:#2c3566}
 .fix{align-self:stretch;background:#171b33;border:1px solid #2c3566;border-radius:13px;padding:11px 13px;font-size:13px}
@@ -119,6 +122,8 @@ del{color:var(--err);background:var(--errbg);border-radius:3px;padding:0 2px}ins
 .pills button{background:none;border:1px solid var(--line);color:#cfcfd6;border-radius:999px;padding:3px 11px;font-size:12px;cursor:pointer}.pills button:hover{border-color:var(--accent);color:#fff}
 .ask{display:flex;gap:8px;align-items:flex-end;background:var(--bg);border:1px solid var(--line);border-radius:22px;padding:4px 5px 4px 15px}.ask:focus-within{border-color:var(--accent)}
 .ask textarea{flex:1;background:none;border:0;min-width:0;padding:7px 0;font-size:13.5px;line-height:1.45;resize:none;max-height:30vh;font-family:inherit;color:inherit}.ask textarea:focus{outline:none}
+/* The Thinking switch sits in the assistant's header, next to Context, so it is seen before a draft is asked for. */
+.ah .think{display:flex;align-items:center;gap:6px;margin-left:auto;font-size:12.5px;font-weight:550;color:var(--ink);white-space:nowrap;cursor:pointer;border:1px solid var(--line);border-radius:999px;padding:3px 10px}.ah .think input{margin:0}.ah .aht{display:flex;flex-direction:column;gap:3px;min-width:0}.ah .ctx{align-self:flex-start;font-weight:450;font-size:12px;color:var(--mute);cursor:pointer;text-decoration:underline}   /* Context sits right under the name, where it is seen */
 .ask button{width:30px;height:30px;border-radius:50%;border:0;background:var(--accent);color:#fff;cursor:pointer;font-size:14px}
 /* peek (context) */
 #veil{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;z-index:30}
@@ -129,11 +134,15 @@ del{color:var(--err);background:var(--errbg);border-radius:3px;padding:0 2px}ins
 #peekbody{overflow:auto}
 .src{border-bottom:1px solid var(--line)}.src>summary{list-style:none;cursor:pointer;display:flex;gap:8px;padding:10px 18px;font-size:13.5px;user-select:none}
 .src>summary::-webkit-details-marker{display:none}.src>summary:before{content:"▸";font-size:10px;color:var(--mute);width:10px;margin-top:3px}.src[open]>summary:before{transform:rotate(90deg)}
-.src>summary .n{margin-left:auto;color:var(--mute);font-size:12px}.src.zero>summary{opacity:.45;cursor:default}
+.src>summary .n{margin-left:auto;color:var(--mute);font-size:12px}.src.zero>summary{opacity:.6}.cboxes{display:flex;flex-direction:column;gap:8px;padding:2px 18px 14px}.cbox{border:1px solid var(--line);border-radius:10px;background:#111114;padding:8px 12px;min-height:58px}.cbox .ct{font-size:11.5px;color:var(--mute);margin-bottom:4px}.cbox ul{margin:0;padding-left:18px;font-size:13.5px;line-height:1.55}.cbox li.out{opacity:.5}.cbox li i{color:var(--mute);font-size:12px}
+.src .none{padding:2px 18px 12px 44px;font-size:12px;color:var(--mute);font-style:italic}
 .items{max-height:260px;overflow:auto;padding-bottom:6px}
 .it{padding:7px 18px 7px 36px;border-top:1px solid var(--line);cursor:pointer}.it:hover{background:var(--panel2)}.it.out{opacity:.5}
 .it .t{font-size:13px;font-weight:600;overflow-wrap:anywhere}.it .m{font-size:11.5px;color:var(--mute)}.it .x{font-size:12.5px;color:#b8b8c1;margin-top:3px;display:none;white-space:pre-wrap;overflow-wrap:anywhere}.it.open .x{display:block}
-.pnote{padding:10px 18px 14px;color:var(--mute);font-size:11.5px}
+.pnote{padding:10px 18px 14px;color:var(--mute);font-size:11.5px}.prio{margin-top:6px}.prio summary{cursor:pointer;color:#9aa8ff;list-style:none}.prio summary:hover{text-decoration:underline}.prio ol{margin:6px 0 0;padding-left:20px;line-height:1.6}.prio li::first-letter{text-transform:uppercase}
+.rules{padding:2px 18px 14px;display:flex;flex-direction:column;gap:10px}.rules label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--mute)}.rules textarea{width:100%;background:#111114;border:1px solid var(--line);border-radius:8px;color:var(--ink);font:inherit;font-size:13.5px;line-height:1.5;padding:8px 10px;resize:vertical}.rules textarea:focus{outline:none;border-color:var(--accent)}.rules .ra{display:flex;align-items:center;gap:10px}.rules label.auto{flex-direction:row;align-items:center;gap:7px;font-size:12px;color:var(--ink);cursor:pointer}.rules label.auto input{margin:0}.clog summary{cursor:pointer;font-size:12px;color:#9aa8ff;list-style:none}.clog summary:hover{text-decoration:underline}.clog ul{margin:6px 0 0;padding-left:18px;font-size:12.5px;line-height:1.6;color:var(--mute)}.clog li i{font-size:11.5px}
+.ufile{display:flex;align-items:baseline;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13.5px}.ufile .fn{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ufile .fm{margin-left:auto;font-size:11.5px;color:var(--mute);white-space:nowrap}.ufile a{font-size:12px;color:#9aa8ff;cursor:pointer}
+.rules #rmsg,.rules #gmsg,.rules #mmsg,.rules #cmsg,.rules #umsg{font-size:12px;color:var(--mute)}.rules .gn{font-size:12px;color:var(--mute);white-space:nowrap}.rules .gn input{width:54px;background:#111114;border:1px solid var(--line);border-radius:6px;color:var(--ink);font:inherit;font-size:12px;padding:3px 6px;margin:0 3px}
 #toasts{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:40;align-items:center}
 .toast{background:#232329;border:1px solid #34343b;border-radius:10px;padding:8px 14px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.5)}.toast.err{background:var(--errbg);color:var(--err);border-color:#5a2c2c}.toast.ok{color:var(--ok)}.toast.warn{background:var(--warnbg);color:var(--warn)}
 </style></head><body>
@@ -149,7 +158,7 @@ del{color:var(--err);background:var(--errbg);border-radius:3px;padding:0 2px}ins
 <section id="listcol" class="col"><div class="lh"><h3 id="lh">Inbox</h3><div id="lc"></div></div><div id="inbox"></div></section>
 <section id="center" class="col"><div class="hero"><b>Pick an email</b>Choose a thread from the list.</div></section>
 </div>
-<div id="veil"><div id="peek"><div class="ph"><div id="peekt">What this is based on</div><span id="peekn"></span><button id="peekx" title="Close">✕</button></div><div id="peekbody"></div></div></div>
+<div id="veil"><div id="peek"><div class="ph"><div id="peekt">Context used for this email</div><span id="peekn"></span><button id="peekx" title="Close">✕</button></div><div id="peekbody"></div></div></div>
 <div id="toasts"></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -159,11 +168,15 @@ const addrOf=s=>{const m=/<(.+)>/.exec(s||'');return (m?m[1]:s||'').toLowerCase(
 const hue=t=>{let h=0;for(const c of String(t))h=(h*31+c.charCodeAt(0))%360;return h};
 const color=t=>`hsl(${hue(t)} 45% 48%)`;
 const av=t=>`<div class="av" style="background:${color(t)}">${esc((t||'?').trim()[0]||'?').toUpperCase()}</div>`;
-const LABEL={thread:'Thread emails',past_emails:'Past emails',contact_rules:'Contact rules',global_rules:'Global rules',memory:'Memory',commitments:'Promises',uploads:'Uploads',past_chats:'Past chats',chat:'This chat',incoming:'This email'};
-const SHOWN=['contact_rules','past_emails','commitments','uploads','past_chats','global_rules'];   // highest priority first; this email, this thread and this chat are always in, so they are not listed
+const LABEL={thread:'Thread emails',past_emails:'Past emails',contact_rules:'Contact objectives and instructions',global_rules:'Global instructions and rules',memory:'Contact summary and memory',commitments:'Commitments',uploads:'Uploads',past_chats:'Past chats',chat:'This chat',incoming:'This email'};
+// What an empty row says when you open it, so every row shows something.
+const NONE={commitments:'No open commitments with this contact: nothing you owe them and nothing they owe you is stored.',past_emails:'No earlier emails with this contact were used. Either there are none, or they are all in this thread, which is always included.',uploads:'No files have been uploaded for this contact.',past_chats:'No earlier chats with the assistant about this contact, in other threads.',global_rules:'No global rules are set. Global rules apply to every contact.'};
+const SHOWN=['memory','contact_rules','commitments','past_emails','past_chats','uploads','global_rules'];   // display order only (Thomas, Nov 21): the order is Thomas's choice for reading, not the prompt's priority order (in the prompt: past emails rank above commitments, uploads above past chats, and memory is place 7). In the prompt, past emails still rank above commitments (PRECEDENCE in assemble.py); swapping them there was tested as v15 and gave no gain. This email, this thread and this chat are always in, so they are not listed
 let rows=[],folder='inbox',listOpen=true,openGrp={folders:false},filter='';
 let renderedThread=null,thread=null,V=null,replies={},selDraft={},expanded={},sel={},writingOn={},mailExp={},showRows={},busy=false,confirming=null,showImages=true,pillBusy=false;
 
+let autoCommit=true; try{autoCommit=localStorage.getItem('autoCommit')!=='0'}catch(e){}   // Commitments row: update from the emails when a draft is asked for (on unless switched off); remembered in this browser
+let thinkOn=false; try{thinkOn=localStorage.getItem('think')==='1'}catch(e){}   // the Thinking switch next to Send; remembered in this browser
 async function api(path,body){
   const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   let j={};try{j=await r.json()}catch(e){j={error:'The server sent an unreadable answer.'}}
@@ -356,20 +369,50 @@ function inlineHtml(sg,pk,ov){let c=-1;return sg.map(x=>{if(x.t==='eq')return es
 function composeSegs(sg,pick,ov){let c=-1;return sg.map(x=>{if(x.t==='eq')return x.x;c++;return pick[c]===false?x.o:newOf(x,ov,c)}).join('')}
 const picks={}, ovr={}, disc={};
 function textFor(d,prev){return (prev&&(picks[d.id]||ovr[d.id]))?composeSegs(segs(prev.content,d.content),picks[d.id]||[],ovr[d.id]):d.content}
-function discHtml(d,x,ds){const at=`data-d="${d.id}" data-i="${x.i}"`, used=ds.used===undefined?'o':ds.used;
+// The reason for an edit is shown once: under the edit in the list while its discussion is closed, and inside the discussion (on #1) while it is
+// open. No "Why?" link when the reason is already known. Every later suggestion (#2, #3…) shows its own reason inside its box: the sentence the assistant wrote with it, in the same call.
+function discHtml(d,x,ds){const at=`data-d="${d.id}" data-i="${x.i}"`, used=ds.used===undefined?'o':ds.used, why0=(x.e&&x.e.why)||'';
   const edTxt=nw=>`${x.o.trim()?`<del>${esc(x.o.trim())}</del>`:''}${x.o.trim()&&nw.trim()?' → ':''}${nw.trim()?`<ins>${esc(nw.trim())}</ins>`:'<i>drop this edit</i>'}`;
-  const om=ds.orig=ds.orig||{}; const sug=(k,label,nw,m)=>`<div class="sug${used===k?' cur':''}"><span class="sl">${label}</span><div class="ed">${edTxt(nw)}</div><div class="sa">${used===k?'<span class="chip ok" style="margin:0">In use</span>':`<button class="b p useprop" ${at} data-k="${k}">Use this</button>`}${m?`<a class="sugwhy" ${at} data-k="${k}">${m.more?'Hide why':(m.loading?'…':'Why?')}</a>`:''}</div>${m&&m.more?`<div class="dm more">${esc(m.more)}</div>`:''}</div>`;
+  const om=ds.orig=ds.orig||{}; const sug=(k,label,nw,m,why)=>`<div class="sug${used===k?' cur':''}"><span class="sl">${label}</span><div class="ed">${edTxt(nw)}</div><div class="sa">${used===k?'<span class="chip ok" style="margin:0">In use</span>':`<button class="b p useprop" ${at} data-k="${k}">Use this</button>`}${m&&k==='o'&&!why0?`<a class="sugwhy" ${at} data-k="${k}">${m.more?'Hide why':(m.loading?'…':'Why?')}</a>`:''}</div>${why?`<div class="dm more">${esc(why)}</div>`:(m&&m.more?`<div class="dm more">${esc(m.more)}</div>`:'')}</div>`;
   let n=0;
-  const msgs=sug('o','#1',x.n,om)+ds.msgs.map((m,k)=>{
+  const msgs=sug('o','#1',x.n,om,why0)+ds.msgs.map((m,k)=>{
     if(m.role==='user') return `<div class="dm user">${esc(m.text)}</div>`;
-    let h=m.text?`<div class="dm">${esc(m.text)}</div>`:'';
-    if(m.proposal!=null){n++; h+=sug(k,'#'+(n+1),m.proposal,m)}
+    let h=m.text&&m.proposal==null?`<div class="dm">${esc(m.text)}</div>`:'';       // a plain answer; a suggestion shows its sentence inside its own box, as its reason
+    if(m.proposal!=null){n++; h+=sug(k,'#'+(n+1),m.proposal,m,m.text||'')}
     return h}).join('');
   return `<div class="disc">${msgs}${ds.msgs.length?'':'<div class="dm hint">Tell me how to change this edit, for example softer, shorter, or closer to what you wrote. Every suggestion stays here so you can go back to any of them.</div>'}${ds.busy?'<div class="dots"><i></i><i></i><i></i></div>':''}<div class="dchips"><a class="dch" ${at} data-t="Make this edit softer.">Softer</a><a class="dch" ${at} data-t="Keep this closer to what I wrote.">Closer to mine</a></div><div class="dask"><input type="text" class="dq" ${at} placeholder="Discuss this edit…" value="${esc(ds.q||'')}"><button class="dgo" ${at}>↑</button></div></div>`}
-function hunksHtml(d,prev){const sg=segs(prev.content,d.content),ex=expl[d.id]||null,ch=sg.filter(x=>x.t==='chg').map((x,i)=>({...x,i,w:Math.max(x.o.trim().split(/\s+/).length,x.n.trim().split(/\s+/).length),e:ex&&ex[i+1]})),pk=picks[d.id]||ch.map(()=>true);
+// Importance and reason for each edit, written by the drafting call itself (d.edit_notes). The page finds the edits by comparing two drafts,
+// so each edit is paired with the note whose old and new text shares the most words with it. Edits with no matching note stay unrated.
+function baked(d,sg){const N=d.edit_notes||[]; if(!N.length) return null; const W=t=>new Set((t||'').toLowerCase().match(/[\p{L}\p{N}']+/gu)||[]), m={}, pairs=[];
+  // Each note is used for one edit at most (the best match first), and only when the texts really overlap. Before this, every edit took
+  // the note it overlapped with most, so one broad note from the model was shown as the reason for all of them.
+  sg.filter(x=>x.t==='chg').forEach((x,i)=>{const a=W(x.o+' '+x.n); N.forEach((n,j)=>{const b=W(n.old+' '+n.new); let c=0; a.forEach(w=>{if(b.has(w)) c++}); const sc=c/Math.max(1,a.size+b.size-c); if(sc>=0.2) pairs.push([sc,i,j])})});
+  const usedH={}, usedN={}; pairs.sort((p,q)=>q[0]-p[0]).forEach(([sc,i,j])=>{if(usedH[i]||usedN[j]) return; usedH[i]=usedN[j]=true; m[i+1]={importance:N[j].importance,why:N[j].why}});
+  return Object.keys(m).length?m:null}
+function hunksHtml(d,prev){const sg=segs(prev.content,d.content),ex=(expl[d.id]&&Object.keys(expl[d.id]).length?expl[d.id]:null)||baked(d,sg),ch=sg.filter(x=>x.t==='chg').map((x,i)=>({...x,i,w:Math.max(x.o.trim().split(/\s+/).length,x.n.trim().split(/\s+/).length),e:ex&&ex[i+1]})),pk=picks[d.id]||ch.map(()=>true);
   const rk={high:0,medium:1,low:2}, order=ch.slice().sort((a,b)=>ex?((rk[a.e&&a.e.importance]??3)-(rk[b.e&&b.e.importance]??3))||(b.w-a.w):b.w-a.w);
-  return '<div style="margin-bottom:6px;color:var(--mute)">'+ch.length+' edit'+(ch.length===1?'':'s')+(ex?', most important first (rated by the assistant)':', biggest first')+'. Untick any you do not want.'+(ex?'':' <a class="expl" data-d="'+d.id+'">'+(explaining[d.id]?'Rating…':'Rate and explain')+'</a>')+'</div>'+order.map((x,r)=>{const key=d.id+':'+x.i, ds=disc[key], ov=(ovr[d.id]||{})[x.i], nt=ov!==undefined?ov.trim():x.n.trim();
-    return `<div class="er"><label style="display:block;padding:4px 0"><input type="checkbox" class="hk" data-d="${d.id}" data-i="${x.i}" ${pk[x.i]===false?'':'checked'}> <b>${r+1}.</b> ${x.e?`<span class="chip ${x.e.importance==='high'?'off':x.e.importance==='low'?'':'ok'}">${x.e.importance}</span> `:''}${x.o.trim()?`<del>${esc(x.o.trim())}</del>`:''}${x.o.trim()&&nt?' → ':''}${nt?`<ins>${esc(nt)}</ins>`:''}${x.e&&x.e.why?`<div style="color:var(--mute);font-size:12px;margin:2px 0 0 22px">${esc(x.e.why)}</div>`:''}</label><a class="dsc" data-d="${d.id}" data-i="${x.i}">${ds&&ds.open?'Close discussion':'Discuss this edit'}</a>${ds&&ds.open?discHtml(d,x,ds):''}</div>`}).join('')}
+  return '<div style="margin-bottom:6px;color:var(--mute)">'+ch.length+' edit'+(ch.length===1?'':'s')+(ex?', most important first (rated by the assistant)':', biggest first')+'. Untick any you do not want.'+(ex&&ch.every(x=>x.e)?'':' <a class="expl" data-d="'+d.id+'">'+(explaining[d.id]?'Rating…':'Rate and explain')+'</a>')+'</div>'+order.map((x,r)=>{const key=d.id+':'+x.i, ds=disc[key], ov=(ovr[d.id]||{})[x.i], nt=ov!==undefined?ov.trim():x.n.trim();
+    const um=ds&&typeof ds.used==='number'?ds.msgs[ds.used]:null, whyNow=(um&&um.text)||(um?'':(x.e&&x.e.why))||'';   // the reason of the wording that is in use: the chosen suggestion's own reason, else the original edit's
+    return `<div class="er"><label style="display:block;padding:4px 0"><input type="checkbox" class="hk" data-d="${d.id}" data-i="${x.i}" ${pk[x.i]===false?'':'checked'}> <b>${r+1}.</b> ${x.e?`<span class="chip ${x.e.importance==='high'?'off':x.e.importance==='low'?'':'ok'}">${x.e.importance}</span> `:''}${x.o.trim()?`<del>${esc(x.o.trim())}</del>`:''}${x.o.trim()&&nt?' → ':''}${nt?`<ins>${esc(nt)}</ins>`:''}${whyNow&&!(ds&&ds.open)?`<div style="color:var(--mute);font-size:11px;line-height:1.35;font-style:italic;margin:2px 0 0 22px">${esc(whyNow)}</div>`:''}</label><a class="dsc" data-d="${d.id}" data-i="${x.i}">${ds&&ds.open?'Close discussion':'Discuss this edit'}</a>${ds&&ds.open?discHtml(d,x,ds):''}</div>`}).join('')}
+// Everything the browser saves per draft (rationale, edit ratings, edit discussions, ticked edits, your own wording) is kept only for the
+// exact draft text it was made for. Draft numbers alone are not enough: a number can come back for a different draft (another database,
+// deleted drafts), and the browser then showed, and sent to the model, the old draft's rationale and discussion.
+const sigs={}, sig=x=>(x.content||'').length+':'+(x.content||'').slice(0,60);
+// Using a draft (or undoing it) changes the height of the reply box above the chat, which pushed the draft you just clicked
+// to another place on screen. steady() runs the redraw and then scrolls the chat so that draft stays exactly where it was.
+// holdAt() puts the draft card back at screen position y after a redraw. When the chat became too short to scroll that far (for example
+// after Hide changes removed the edit list), the browser would pull everything down; chatPad adds just enough empty space below to prevent that.
+let chatPad=0;
+function scrollerOf(e){for(let p=e.parentElement;p;p=p.parentElement){const o=getComputedStyle(p).overflowY; if(o==='auto'||o==='scroll') return p} return document.scrollingElement}
+function setPad(ch){let sp=ch.querySelector('#chatpad'); if(!sp){sp=document.createElement('div'); sp.id='chatpad'; sp.style.flex='none'; ch.appendChild(sp)} sp.style.height=chatPad+'px'}
+function holdAt(id,y,sel){const e=document.querySelector(sel||'.dr[data-d="'+id+'"]'), ch=$('#chat'); if(!e||!ch||y===null) return;
+  const c=scrollerOf(e), d=e.getBoundingClientRect().top-y; if(Math.abs(d)<0.5&&!chatPad) return; const want=Math.max(0,c.scrollTop+d);
+  // How much empty space is needed below so the chat can scroll to "want". A chat shorter than its box hides its spare room from scrollHeight,
+  // so the real content height is measured with a very tall spacer first.
+  const big=c.clientHeight+want+50; chatPad=big; setPad(ch); const base=c.scrollHeight-big; chatPad=Math.max(0,Math.ceil(want+c.clientHeight-base)); setPad(ch);
+  c.scrollTop=want}
+async function steady(id,fn){const q='.dr[data-d="'+id+'"]', e=document.querySelector(q), y=e?e.getBoundingClientRect().top:null, ic=e&&e.querySelector('.c'), st=ic?ic.scrollTop:0;
+  chatPad=0; await fn(); const e2=document.querySelector(q); if(!e2) return; const c2=e2.querySelector('.c'); if(c2) c2.scrollTop=st; holdAt(id,y)}
 function fbHtml(d){if(d.by!=='model') return ''; const f=crit[d.id];
   if(!f) return '<div class="fb" style="color:var(--mute)">Reviewing this draft…</div>';
   if(f.err) return '<div class="fb">Rationale unavailable. <a class="fbretry" data-d="'+d.id+'">Retry</a></div>';
@@ -378,6 +421,7 @@ const critBusy={};
 async function getCrit(id,who){if(crit[id]&&!crit[id].err||critBusy[id]) return; critBusy[id]=true; try{const r=await api('/api/critique',{draft_id:id}); crit[id]={summary:r.summary,detail:r.detail,open:false}}catch(e){crit[id]={err:true}} critBusy[id]=false; drawAssist(who)}
 function drawAssist(who){
   const D=V.drafts, last=lastDraft(), byId={};D.forEach(d=>byId[d.id]=d);
+  D.forEach(x=>{const s=sig(x); if(sigs[x.id]===s) return; sigs[x.id]=s; [crit,expl,picks,ovr,showDiff,openD].forEach(o=>{delete o[x.id]}); Object.keys(disc).forEach(k=>{if(k.startsWith(x.id+':')) delete disc[k]})});
   let chat='', lastTo; const newestModel=D.filter(x=>x.by==='model').pop();
   V.chat.forEach(m=>{
     if(m.role==='draft'){const d=byId[m.id]; if(!d) return;
@@ -389,7 +433,7 @@ function drawAssist(who){
       const nEd=prev?segs(prev.content,d.content).filter(x=>x.t==='chg').length:0;
       const mix=textFor(d,prev), inBox=(replies[thread]||'').trim()===mix.trim();
       const stat=inBox?'<span class="chip">In your reply box</span>':'<span class="chip off">Not in your reply box</span>';
-      chat+=`<div class="dr${isLast?' cur':''}" data-d="${d.id}"><div class="h tg" data-d="${d.id}" style="cursor:pointer">${isOpen?'▾':'▸'} <b class="dn">Draft ${num}</b> <span class="dt">for ${toTxt}</span> ${stat}</div>${isOpen?`<div class="c">${(prev&&nEd>0&&showDiff[d.id]!==false)?`<span class="chg" style="border:0;padding:0;background:none">${inlineHtml(segs(prev.content,d.content),picks[d.id]||[],ovr[d.id])}</span>`:esc(mix)}</div><div class="a">${inBox?'':`<button class="b p put" data-d="${d.id}">Use this draft</button>`}${prev&&nEd>0?`<a class="seechg" data-d="${d.id}">${showDiff[d.id]!==false?'Hide changes':'See changes'}</a>`:''}${isLast&&(undoStack[thread]||[]).length?'<a class="undo">Undo</a>':''}</div>${prev&&nEd===0?`<div class="nochg">No changes: this is identical to ${prev.by==='model'?'the previous draft':'your text'}.</div>`:''}${fbHtml(d)}`:''}</div>`;
+      chat+=`<div class="dr${isLast?' cur':''}" data-d="${d.id}"><div class="h tg" data-d="${d.id}" style="cursor:pointer">${isOpen?'▾':'▸'} <b class="dn">Draft ${num}</b> <span class="dt">for ${toTxt}</span> ${stat}</div>${isOpen?`<div class="c">${(prev&&nEd>0&&showDiff[d.id]!==false)?`<span class="chg" style="border:0;padding:0;background:none">${inlineHtml(segs(prev.content,d.content),picks[d.id]||[],ovr[d.id])}</span>`:esc(mix)}</div><div class="a">${inBox?'':`<button class="b p put" data-d="${d.id}">Use this draft</button>`}${isLast&&(undoStack[thread]||[]).length?'<button class="b undo">Undo use draft</button>':''}${prev&&nEd>0?`<a class="seechg" data-d="${d.id}">${showDiff[d.id]!==false?'Hide changes':'See changes'}</a>`:''}</div>${prev&&nEd===0?`<div class="nochg">No changes: this is identical to ${prev.by==='model'?'the previous draft':'your text'}.</div>`:''}${fbHtml(d)}`:''}</div>`;
       if(isOpen&&showDiff[d.id]!==false&&prev&&nEd>0) chat+=`<div class="chg">${hunksHtml(d,prev)}</div>`;
     } else chat+=`<div class="bub ${m.role}">${esc(m.content===EDIT_REQ?'Edit my reply':m.content)}</div>`;
   });
@@ -399,29 +443,35 @@ function drawAssist(who){
     :[['Draft a reply','draft','']];
   const keepAsk=$('#chg')?$('#chg').value:'', hadFocus=document.activeElement&&document.activeElement.id==='chg';
   boxMatch=last?(cur().trim()===last.content.trim()):null;
-  const oldChat=$('#chat'), keepChat=(oldChat&&chatThread===thread)?oldChat.scrollTop:-1; chatThread=thread;
-  $('#assist').innerHTML=`<div class="ah">Assistant · ${esc(who)}<a class="l" id="ctxlink">Context</a></div><div id="chat">${chat}</div>
+  if(chatThread!==thread) chatPad=0; const oldChat=$('#chat'), keepChat=(oldChat&&chatThread===thread)?oldChat.scrollTop:-1; chatThread=thread;
+  $('#assist').innerHTML=`<div class="ah"><div class="aht"><div>Assistant · ${esc(who)}</div><a class="ctx" id="ctxlink">Context</a></div><label class="think" title="Think before writing: better drafts, a few seconds slower"><input type="checkbox" id="think"${thinkOn?' checked':''}>Think before writing</label></div><div id="chat">${chat}</div>
   <div class="pills">${pills.map((p,i)=>`<button data-p="${i}">${p[0]}</button>`).join('')}</div>
   <div class="ask"><textarea id="chg" rows="1" placeholder="Ask, or tell me what to change…"></textarea><button id="go" title="Send">↑</button></div>`;
-  {const cc=$('#chat'); if(cc) cc.scrollTop=keepChat>=0?keepChat:cc.scrollHeight}
+  {const cc=$('#chat'); if(cc){if(chatPad) setPad(cc); cc.scrollTop=keepChat>=0?keepChat:cc.scrollHeight}}
   if(keepAsk){$('#chg').value=keepAsk; if(hadFocus) $('#chg').focus()}
   {const a=$('#chg'); if(a){const gr=()=>{a.style.height='auto';a.style.height=Math.min(a.scrollHeight,window.innerHeight*.30)+'px'}; a.addEventListener('input',gr); gr()}}
-  document.querySelectorAll('.tg').forEach(h=>h.onclick=()=>{closeDisc();const id=+h.dataset.d, nw=newestModel&&newestModel.id===id; openD[id]=!(openD[id]!==undefined?openD[id]:nw);drawAssist(who)});
+  document.querySelectorAll('.tg').forEach(h=>h.onclick=()=>{const e0=h.closest('.dr'), y=e0?e0.getBoundingClientRect().top:null; closeDisc();const id=+h.dataset.d, nw=newestModel&&newestModel.id===id; openD[id]=!(openD[id]!==undefined?openD[id]:nw);chatPad=0;drawAssist(who);holdAt(id,y)});   // opening or closing a draft: its header stays where it is
   document.querySelectorAll('.fbmore').forEach(a=>a.onclick=()=>{const f=crit[a.dataset.d]; f.open=!f.open; drawAssist(who)});
   document.querySelectorAll('.fbretry').forEach(a=>a.onclick=()=>{delete crit[a.dataset.d]; getCrit(+a.dataset.d,who); drawAssist(who)});
   D.filter(x=>x.by==='model').forEach(x=>{const o=openD[x.id]!==undefined?openD[x.id]:(newestModel&&x.id===newestModel.id); if(o&&!crit[x.id]) getCrit(x.id,who)});
-  document.querySelectorAll('.seechg').forEach(a=>a.onclick=()=>{showDiff[a.dataset.d]=(showDiff[a.dataset.d]===false);drawAssist(who)});
-  document.querySelectorAll('.expl').forEach(a=>a.onclick=async()=>{const d=byId[+a.dataset.d]||last, pv=D[D.findIndex(x=>x.id===d.id)-1]; if(!pv||expl[d.id]||explaining[d.id]) return;
-    const edits=segs(pv.content,d.content).filter(x=>x.t==='chg').map((x,i)=>({n:i+1,old:x.o.trim(),new:x.n.trim()}));
+  // Hide changes / See changes makes the draft text and the edit list longer or shorter. The draft card stays where it is on screen, both ways.
+  document.querySelectorAll('.seechg').forEach(a=>a.onclick=()=>{const id=a.dataset.d, e0=a.closest('.dr'), y=e0?e0.getBoundingClientRect().top:null; showDiff[id]=(showDiff[id]===false); chatPad=0; drawAssist(who); holdAt(id,y)});
+  // Rating the edits (importance and reason). A changed draft written since M4 carries them from its own drafting call (baked). A draft
+  // without them (older drafts, or a list the model got wrong) is rated once by one small extra call, automatically, when its edits show.
+  const rate=async(d)=>{const pv=D[D.findIndex(x=>x.id===d.id)-1]; if(!pv||expl[d.id]||explaining[d.id]) return;
+    const edits=segs(pv.content,d.content).filter(x=>x.t==='chg').map((x,i)=>({n:i+1,old:x.o.trim(),new:x.n.trim()})); if(!edits.length) return;
     explaining[d.id]=true; drawAssist(who);
-    try{const r=await api('/api/explain',{draft_id:d.id,edits}); const m={}; r.edits.forEach(e=>m[e.n]=e); expl[d.id]=m}catch(e){toast('err',e.message)}
-    explaining[d.id]=false; drawAssist(who)});
+    try{const r=await api('/api/explain',{draft_id:d.id,edits}); const m={}; r.edits.forEach(e=>m[e.n]=e); expl[d.id]=m}catch(e){expl[d.id]={}; toast('err',e.message)}
+    explaining[d.id]=false; drawAssist(who)};
+  document.querySelectorAll('.expl').forEach(a=>a.onclick=()=>{delete expl[+a.dataset.d]; rate(byId[+a.dataset.d]||last)});
+  D.filter(x=>x.by==='model').forEach(x=>{const k=D.findIndex(y=>y.id===x.id), pv=k>0?D[k-1]:null, o=openD[x.id]!==undefined?openD[x.id]:(newestModel&&x.id===newestModel.id);
+    if(!(o&&pv&&showDiff[x.id]!==false&&!expl[x.id]&&!explaining[x.id])) return; const sg=segs(pv.content,x.content), n=sg.filter(y=>y.t==='chg').length, b=baked(x,sg); if(!b||Object.keys(b).length<n) rate(x)});   // some edits have no reason of their own: rate them with one small call
   const hunk=(did,i)=>{const d=byId[did], pv=D[D.findIndex(x=>x.id===did)-1]; return {d,x:segs(pv.content,d.content).filter(x=>x.t==='chg')[i], pv}};
   const send=async(did,i,text)=>{const key=did+':'+i, ds=disc[key]; if(!text.trim()||ds.busy) return; const {x}=hunk(did,i), ov=(ovr[did]||{})[i];
     ds.msgs.push({role:'user',text}); ds.q=''; ds.busy=true; drawAssist(who);
     try{const r=await api('/api/discuss',{draft_id:did,edit:{old:x.o.trim(),new:(ov!==undefined?ov:x.n).trim()},request:text,history:ds.msgs.slice(0,-1).map(m=>({role:m.role,text:m.text+(m.proposal!=null?' [suggested wording: '+m.proposal+']':'')}))}); ds.msgs.push({role:'assistant',text:r.answer,proposal:r.replacement!=null?r.replacement:null})}catch(e){toast('err',e.message)}
     ds.busy=false; drawAssist(who)};
-  document.querySelectorAll('.dsc').forEach(a=>a.onclick=()=>{const key=a.dataset.d+':'+a.dataset.i; disc[key]=disc[key]||{open:false,msgs:[],proposal:null,q:'',busy:false}; const was=disc[key].open; Object.keys(disc).forEach(k=>{disc[k].open=false}); disc[key].open=!was; drawAssist(who); if(!was){const el=document.querySelector(`.dsc[data-d="${a.dataset.d}"][data-i="${a.dataset.i}"]`), r=el&&el.closest('.er'), c=$('#chat'); if(r&&c) c.scrollTop+=r.getBoundingClientRect().top-c.getBoundingClientRect().top-6}});
+  document.querySelectorAll('.dsc').forEach(a=>a.onclick=()=>{const r0=a.closest('.er'), y0=r0?r0.getBoundingClientRect().top:null; const key=a.dataset.d+':'+a.dataset.i; disc[key]=disc[key]||{open:false,msgs:[],proposal:null,q:'',busy:false}; const was=disc[key].open; Object.keys(disc).forEach(k=>{disc[k].open=false}); disc[key].open=!was; drawAssist(who); if(!was){const el=document.querySelector(`.dsc[data-d="${a.dataset.d}"][data-i="${a.dataset.i}"]`), r=el&&el.closest('.er'), c=$('#chat'); if(r&&c) c.scrollTop+=r.getBoundingClientRect().top-c.getBoundingClientRect().top-6} else {const el=document.querySelector(`.dsc[data-d="${a.dataset.d}"][data-i="${a.dataset.i}"]`), r=el&&el.closest('.er'); if(r){r.id='holdrow'; holdAt(0,y0,'#holdrow'); r.removeAttribute('id')}}});   // closing a discussion: the edit row stays where it is
   document.querySelectorAll('.dq').forEach(inp=>{const key=inp.dataset.d+':'+inp.dataset.i; inp.oninput=()=>{disc[key].q=inp.value}; inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();send(+inp.dataset.d,+inp.dataset.i,inp.value)}}});
   document.querySelectorAll('.dgo').forEach(b=>b.onclick=()=>{const q=document.querySelector(`.dq[data-d="${b.dataset.d}"][data-i="${b.dataset.i}"]`); send(+b.dataset.d,+b.dataset.i,q?q.value:'')});
   document.querySelectorAll('.dch').forEach(a=>a.onclick=()=>send(+a.dataset.d,+a.dataset.i,a.dataset.t));
@@ -430,12 +480,13 @@ function drawAssist(who){
     try{const r=await api('/api/discuss',{draft_id:did,edit:{old:x.o.trim(),new:nw.trim()},request:'Answer in two parts, plain text, no labels. Part 1: one short sentence saying what is wrong or weak about the original (crossed-out) text, for example: This is not warm enough. Part 2: one or two short sentences saying how the new wording fixes that.',history:[]}); m.more=r.answer}catch(e){toast('err',e.message)}
     m.loading=false; drawAssist(who)});
   document.querySelectorAll('.hk').forEach(c=>c.onchange=()=>{const d=byId[+c.dataset.d], pv=D[D.findIndex(x=>x.id===d.id)-1], n=segs(pv.content,d.content).filter(x=>x.t==='chg').length; const pk=picks[d.id]||new Array(n).fill(true); pk[+c.dataset.i]=c.checked; picks[d.id]=pk; drawAssist(who)});
-  document.querySelectorAll('.put').forEach(b=>b.onclick=()=>{const d=byId[+b.dataset.d], pv=D[D.findIndex(x=>x.id===d.id)-1]; (undoStack[thread]=undoStack[thread]||[]).push(cur()); replies[thread]=textFor(d,pv); boxSnap[thread]=replies[thread]; selDraft[thread]=d.id; render()});
-  const un=document.querySelector('.undo'); if(un) un.onclick=()=>{const p=(undoStack[thread]||[]).pop(); if(p!==undefined){replies[thread]=p;render()}};
+  document.querySelectorAll('.put').forEach(b=>b.onclick=()=>{const d=byId[+b.dataset.d], pv=D[D.findIndex(x=>x.id===d.id)-1]; (undoStack[thread]=undoStack[thread]||[]).push(cur()); replies[thread]=textFor(d,pv); boxSnap[thread]=replies[thread]; selDraft[thread]=d.id; steady(d.id,()=>render())});
+  const un=document.querySelector('.undo'); if(un) un.onclick=()=>{const p=(undoStack[thread]||[]).pop(); if(p!==undefined){replies[thread]=p; const dr=un.closest('.dr'); steady(dr?dr.dataset.d:0,()=>render())}};
   document.querySelectorAll('.why').forEach(a=>a.onclick=()=>peek({draft_id:a.dataset.d}));
   $('#ctxlink').onclick=()=>peek(last?{draft_id:last.id}:{thread_id:thread});
   document.querySelectorAll('.pills button').forEach(b=>b.onclick=()=>{const p=pills[+b.dataset.p];act(p[1],p[2],last)});
   const sendIt=()=>{const t=$('#chg').value.trim(); if(!t) return; decide(t,last)};
+  {const tk=$('#think'); if(tk) tk.onchange=()=>{thinkOn=tk.checked; try{localStorage.setItem('think',thinkOn?'1':'0')}catch(e){}}}
   $('#go').onclick=sendIt; $('#chg').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();sendIt()}};
 }
 const QUESTION=/^(who|what|when|where|why|how|which|did|do|does|is|are|was|were|can|could|should|would|will|have|has|am)\b|\?\s*$/i;
@@ -453,8 +504,8 @@ function act(kind,text,last){closeDisc();
       let l=last;
       if(!l){ if(!before.trim()){toast('err','Write something first, or click Draft with assistant.');return}
         const o=await api('/api/own',{thread_id:thread,body:before,email_id}); l={id:o.draft_id} }
-      r=await api('/api/revise',{draft_id:l.id,request:text,current_text:curText,email_id});
-    } else r=await api('/api/draft',{thread_id:thread,request:text,email_id});
+      r=await api('/api/revise',{draft_id:l.id,request:text,current_text:curText,email_id,thinking:thinkOn,auto_commitments:autoCommit});
+    } else r=await api('/api/draft',{thread_id:thread,request:text,email_id,thinking:thinkOn,auto_commitments:autoCommit});
     if(r.draft_id){ boxSnap[thread]=before; selDraft[thread]=null; Object.keys(openD).forEach(k=>delete openD[k]); closeDisc() }
     if(r.critic_failed) toast('warn','The critic failed, so this draft was not reviewed.');
     toast('warn',r.notice); toast('warn',r.warning);
@@ -465,7 +516,7 @@ function setBusy(b){document.querySelectorAll('#assist button,#save').forEach(x=
 async function work(fn){
   if(busy) return; busy=true; pillBusy=true; setBusy(true);
   const c=$('#chat'); if(c){c.insertAdjacentHTML('beforeend','<div class="dots"><i></i><i></i><i></i></div>');c.scrollTop=c.scrollHeight}
-  try{await fn()}catch(e){toast('err',e.message)} finally{busy=false;pillBusy=false;await render();loadInbox();const cc=$('#chat'); if(cc) cc.scrollTo({top:cc.scrollHeight,behavior:'smooth'})}
+  try{await fn()}catch(e){toast('err',e.message)} finally{busy=false;pillBusy=false;chatPad=0;await render();loadInbox();const cc=$('#chat'); if(cc) cc.scrollTo({top:cc.scrollHeight,behavior:'smooth'})}
 }
 
 /* ---------- peek: what a draft is based on (pop-over, never replaces the thread) ---------- */
@@ -476,12 +527,76 @@ async function peek(q){
     const by={};r.audit.forEach(a=>by[a.source]=a);
     const items=a=>a.items&&a.items.length?a.items:((a.body||'').trim()?a.body.split(/\n(?=- |\[|\d{4}-\d\d-\d\d|From |---)/).map(x=>x.trim()).filter(Boolean).map(x=>({title:x.split('\n')[0].slice(0,160),meta:'',text:x.split('\n').slice(1).join(' ').slice(0,300),in:true})):[]);
     let total=0;
-    const html=SHOWN.filter(k=>by[k]).map(k=>{const a=by[k],its=items(a),n=a.included??its.filter(i=>i.in).length;total+=n;
-      return `<details class="src ${its.length?'':'zero'}"><summary>${LABEL[k]}<span class="n">${n}${a.available&&a.available!==n?' of '+a.available:''}</span></summary><div class="items">${its.map(i=>`<div class="it ${i.in?'':'out'}"><div class="t">${esc(i.title)}</div>${i.meta?`<div class="m">${esc(i.meta)}${i.in?'':' · left out to fit the size budget'}</div>`:''}${i.text?`<div class="x">${esc(i.text)}</div>`:''}</div>`).join('')}</div></details>`}).join('');
-    $('#peekbody').innerHTML=html+`<div class="pnote">Highest priority first. This email, this thread and this chat are always included. About ${r.tokens} tokens${r.preview?' (preview)':''}.</div>`;
+    const RULES=`<details class="src" id="rulesrow"><summary>${LABEL.contact_rules}<span class="n" id="rulesn"></span></summary><div class="rules">
+      <label>Objectives<textarea id="robj" rows="3" placeholder="Nothing set yet. What do you want to achieve with this contact?"></textarea></label>
+      <div class="ra"><button class="b rsug" data-part="objectives" data-box="robj">Suggest objectives</button></div>
+      <label>Instructions<textarea id="rins" rows="4" placeholder="Nothing set yet. How should replies to them be written: language, tone, length, greeting?"></textarea></label>
+      <div class="ra"><button class="b rsug" data-part="instructions" data-box="rins">Suggest instructions</button></div>
+      <div class="ra"><button class="b p" id="rsave">Save</button><span id="rmsg"></span></div></div></details>`;
+    // Commitments: two boxes you can edit, commitments to them (you owe) and commitments to you (they owe), one per line.
+    // "Update from emails" lets the assistant read the new emails with this contact and add or close commitments by itself.
+    const COMMIT=()=>`<details class="src" id="crow"><summary>${LABEL.commitments}<span class="n" id="cn"></span></summary><div class="rules">
+      <label>Commitments to them, one per line<textarea id="cthem" rows="3" placeholder="Nothing open. What you have promised them."></textarea></label>
+      <label>Commitments to you, one per line<textarea id="cyou" rows="3" placeholder="Nothing open. What they have promised you."></textarea></label>
+      <div id="cunclear"></div><div id="cdone"></div>
+      <div class="ra"><button class="b p" id="csave">Save</button><button class="b" id="cupd">Update from emails</button></div><div id="cmsg"></div>
+      <label class="auto"><input type="checkbox" id="cauto"${autoCommit?' checked':''}>Update automatically when I ask for a draft (only if there are new emails with this contact)</label></div></details>`;
+    const UPL=`<details class="src" id="urow"><summary>${LABEL.uploads}<span class="n" id="un"></span></summary><div class="rules">
+      <div id="ulist"></div>
+      <div class="ra"><button class="b" id="uadd">Add a file</button><input type="file" id="ufile" accept=".pdf,.txt,.md" style="display:none"><span id="umsg"></span></div>
+      <div class="none" style="padding:0">PDF, .txt or .md, up to 10 MB. The text of the file is used when writing to this contact.</div></div></details>`;
+    const MEM=`<details class="src" id="mrow"><summary>${LABEL.memory}<span class="n" id="mn"></span></summary><div class="rules">
+      <label>Summary of your relationship in emails<textarea id="msum" rows="4" placeholder="Nothing written yet. How you know each other, what has happened between you in the emails so far, and where things stand."></textarea></label>
+      <div class="ra"><button class="b" id="msumsug">Suggest summary</button></div>
+      <label>Memory about them, one fact per line<textarea id="mtxt" rows="5" placeholder="Nothing kept yet. Who this person is: role, organisation, preferences, things worth remembering."></textarea></label>
+      <div class="ra"><button class="b" id="msug">Suggest facts</button></div>
+      <div class="ra"><button class="b p" id="msave">Save</button><span id="mmsg"></span></div></div></details>`;
+    const GLOBAL=`<details class="src" id="grow"><summary>${LABEL.global_rules}<span class="n" id="grn"></span></summary><div class="rules">
+      <label>Instructions and rules for every contact<textarea id="gtxt" rows="7" placeholder="Nothing set yet. Rules and your writing style, used for every contact."></textarea></label>
+      <div class="ra"><button class="b p" id="gsave">Save</button><button class="b" id="gsty">Generate writing style</button><span class="gn">from my last <input id="gn" type="number" min="5" max="200" value="50"> sent emails</span></div><div id="gmsg"></div></div></details>`;
+    const html=SHOWN.filter(k=>by[k]||k==='contact_rules'||k==='commitments'||k==='global_rules'||k==='memory'||k==='uploads').map(k=>{if(k==='contact_rules') return RULES; if(k==='commitments') return COMMIT(); if(k==='global_rules') return GLOBAL; if(k==='memory') return MEM; if(k==='uploads') return UPL; const a=by[k],its=items(a),n=a.included??its.filter(i=>i.in).length;total+=n;
+      return `<details class="src ${its.length?'':'zero'}"><summary>${LABEL[k]}<span class="n">${n}${a.available&&a.available!==n?' of '+a.available:''}</span></summary><div class="items">${its.length?'':`<div class="none">${NONE[k]||'Nothing here for this reply.'}</div>`}${its.map(i=>`<div class="it ${i.in?'':'out'}"><div class="t">${esc(i.title)}</div>${i.meta?`<div class="m">${esc(i.meta)}${i.in?'':' · left out to fit the size budget'}</div>`:''}${i.text?`<div class="x">${esc(i.text)}</div>`:''}</div>`).join('')}</div></details>`}).join('');
+    // The rows above are in reading order. The order the assistant follows when two sources disagree comes from the prompt itself (the precedence
+    // number of each source), so this list always matches what the model was told.
+    const rank={}; r.audit.forEach(a=>{if(a.precedence!=null) (rank[a.precedence]=rank[a.precedence]||[]).push(a.source==='request'?'your latest request':(LABEL[a.source]||a.source).toLowerCase())});
+    const prio=Object.keys(rank).map(Number).sort((x,y)=>x-y).map(k=>`<li>${esc(rank[k].sort().join(' and '))}</li>`).join('');
+    $('#peekbody').innerHTML=html+`<div class="pnote">This email, this thread and this chat are always included. About ${r.tokens} tokens${r.preview?' (preview)':''}.<details class="prio"><summary>Which one wins when they disagree</summary><ol>${prio}</ol></details></div>`;
     $('#peekn').textContent=total+(total==1?' item':' items');
     document.querySelectorAll('#peekbody .src').forEach(el=>el.ontoggle=()=>{if(el.open)document.querySelectorAll('#peekbody .src').forEach(o=>{if(o!==el)o.open=false})});
     document.querySelectorAll('#peekbody .it').forEach(el=>el.onclick=()=>el.classList.toggle('open'));
+    // The contact's objectives and instructions can be read and changed here. They always show what is saved now (used from the next draft on),
+    // also when the pop-over was opened for an older draft.
+    {const msg=t=>{$('#rmsg').textContent=t}, fill=v=>{$('#robj').value=v.objectives||''; $('#rins').value=v.instructions||''; const n=(v.objectives?1:0)+(v.instructions?1:0); $('#rulesn').textContent=n; $('#rulesrow').classList.toggle('zero',!n)};
+     const th=thread; api('/api/rules?thread_id='+encodeURIComponent(th)).then(fill).catch(e=>msg(e.message));
+     $('#rsave').onclick=async()=>{msg('Saving…'); try{fill(await api('/api/rules',{thread_id:th,objectives:$('#robj').value,instructions:$('#rins').value})); msg('Saved. Used from the next draft.')}catch(e){msg(e.message)}};
+     // Global instructions and rules: the same kind of editor, for every contact. "Generate writing style" reads your own last N sent emails and adds a proposal to the box.
+     const gmsg=t=>{$('#gmsg').textContent=t}, gfill=v=>{$('#gtxt').value=v.text||''; $('#grn').textContent=v.text?1:0; $('#grow').classList.toggle('zero',!v.text)};
+     api('/api/global-rules').then(gfill).catch(e=>gmsg(e.message));
+     $('#gsave').onclick=async()=>{gmsg('Saving…'); try{gfill(await api('/api/global-rules',{text:$('#gtxt').value})); gmsg('Saved. Used from the next draft, for every contact.')}catch(e){gmsg(e.message)}};
+     // Suggestions only add: what you wrote stays, the new lines go below it, and nothing is saved until you click Save.
+     const addTo=(t,add)=>{t.value=t.value.trim()+(t.value.trim()&&add?'\n':'')+add};
+     $('#gsty').onclick=async()=>{gmsg('Reading your sent emails…'); $('#gsty').disabled=true; try{const v=await api('/api/global-rules/style',{n:+$('#gn').value||50,current:$('#gtxt').value}); if(v.add){addTo($('#gtxt'),($('#gtxt').value.includes('WRITING STYLE:')?'':($('#gtxt').value.trim()?'\n':'')+'WRITING STYLE:\n')+v.add); gmsg('Added from '+v.emails_used+' emails. Not saved yet: edit it, then click Save.')} else gmsg('Nothing to add: what you wrote already covers it.')}catch(e){gmsg(e.message)} $('#gsty').disabled=false};
+     // Commitments: shown as stored now. Save keeps your edits; "Update from emails" runs the reader over the new emails with this contact.
+     const cmsg=t=>{$('#cmsg').textContent=t}, bl=a=>a.map(x=>'- '+x).join('\n'), cfill=v=>{$('#cthem').value=bl(v.to_them); $('#cyou').value=bl(v.to_you); $('#cunclear').innerHTML=v.unclear.length?'<div class="cbox"><div class="ct">Unclear who owes (move a line into a box above to keep it there)</div><ul>'+v.unclear.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':''; const dn=v.done||[]; $('#cdone').innerHTML=dn.length?'<details class="clog"><summary>Completed and removed commitments ('+dn.length+')</summary><ul>'+dn.map(x=>'<li><i>'+(x.how==='kept'?'Kept':'Removed by you')+' '+esc(x.closed)+' · '+esc(x.side)+':</i> <s>'+esc(x.text)+'</s></li>').join('')+'</ul></details>':''; const n=v.to_them.length+v.to_you.length+v.unclear.length; $('#cn').textContent=n; $('#crow').classList.toggle('zero',!n)};
+     api('/api/commitments?thread_id='+encodeURIComponent(th)).then(cfill).catch(e=>cmsg(e.message));
+     $('#cauto').onchange=()=>{autoCommit=$('#cauto').checked; try{localStorage.setItem('autoCommit',autoCommit?'1':'0')}catch(e){} cmsg(autoCommit?'On: commitments are updated before each draft when there are new emails.':'Off: commitments change only when you save them or click Update from emails.')};
+     $('#csave').onclick=async()=>{cmsg('Saving…'); try{cfill(await api('/api/commitments',{thread_id:th,to_them:$('#cthem').value,to_you:$('#cyou').value})); cmsg('Saved. Used from the next draft.')}catch(e){cmsg(e.message)}};
+     $('#cupd').onclick=async()=>{cmsg('Reading the new emails with this contact…'); $('#cupd').disabled=true; try{const v=await api('/api/commitments/update',{thread_id:th}); cfill(v); const s=v.stats||{}; cmsg(s.emails_read?('Read '+s.emails_read+' new email'+(s.emails_read===1?'':'s')+': '+s.added+' added, '+s.resolved+' closed. Already saved.'):'No new emails since the last update.')}catch(e){cmsg(e.message)} $('#cupd').disabled=false};
+     // Uploads: add a file or remove one. Both take effect at once.
+     const umsg=t=>{$('#umsg').textContent=t}, ufill=v=>{$('#un').textContent=v.files.length; $('#urow').classList.toggle('zero',!v.files.length);
+       $('#ulist').innerHTML=v.files.length?v.files.map(f=>`<div class="ufile"><span class="fn">${esc(f.filename)}</span><span class="fm">added ${esc(f.added)} · ${Math.round(f.chars/1000)||1}k characters</span><a class="urm" data-id="${f.id}">Remove</a></div>`).join(''):'<div class="none" style="padding:0">No files have been uploaded for this contact.</div>';
+       document.querySelectorAll('.urm').forEach(a=>a.onclick=async()=>{try{ufill(await api('/api/uploads/remove',{thread_id:th,id:+a.dataset.id})); umsg('Removed.')}catch(e){umsg(e.message)}})};
+     api('/api/uploads?thread_id='+encodeURIComponent(th)).then(ufill).catch(e=>umsg(e.message));
+     $('#uadd').onclick=()=>$('#ufile').click();
+     $('#ufile').onchange=async()=>{const f=$('#ufile').files[0]; if(!f) return; umsg('Reading '+f.name+'…'); const fd=new FormData(); fd.append('thread_id',th); fd.append('file',f);
+       try{const r=await fetch('/api/uploads',{method:'POST',body:fd}); let j={}; try{j=await r.json()}catch(e){j={error:'The server sent an unreadable answer.'}} if(!r.ok||j.error) throw new Error(j.error||('Error '+r.status)); ufill(j); umsg('Added. Used from the next draft.')}catch(e){umsg(e.message)} $('#ufile').value=''};
+     // Memory: facts about this contact, one per line. Same rules as above: suggestions only add, nothing is saved until Save.
+     const mmsg=t=>{$('#mmsg').textContent=t}, mfill=v=>{$('#mtxt').value=v.text||''; $('#msum').value=v.summary||''; const n=v.facts.length+(v.summary?1:0); $('#mn').textContent=n; $('#mrow').classList.toggle('zero',!n)};
+     api('/api/memory?thread_id='+encodeURIComponent(th)).then(mfill).catch(e=>mmsg(e.message));
+     $('#msave').onclick=async()=>{mmsg('Saving…'); try{mfill(await api('/api/memory',{thread_id:th,text:$('#mtxt').value,summary:$('#msum').value})); mmsg('Saved. Used from the next draft.')}catch(e){mmsg(e.message)}};
+     $('#msug').onclick=async()=>{mmsg('Reading your emails with this contact…'); $('#msug').disabled=true; try{const v=await api('/api/memory/suggest',{thread_id:th,current:$('#mtxt').value}); if(v.add){addTo($('#mtxt'),v.add); mmsg('Facts added. Not saved yet: edit them, then click Save.')} else mmsg('Nothing to add.')}catch(e){mmsg(e.message)} $('#msug').disabled=false};
+     $('#msumsug').onclick=async()=>{mmsg('Reading your emails with this contact…'); $('#msumsug').disabled=true; try{const v=await api('/api/memory/summary',{thread_id:th,current:$('#msum').value}); if(v.add){const t=$('#msum'); t.value=t.value.trim()+(t.value.trim()?' ':'')+v.add; mmsg('Added to the summary. Not saved yet: edit it, then click Save.')} else mmsg('Nothing to add to the summary.')}catch(e){mmsg(e.message)} $('#msumsug').disabled=false};
+     document.querySelectorAll('.rsug').forEach(b=>b.onclick=async()=>{const t=$('#'+b.dataset.box); msg('Reading your emails with this contact…'); b.disabled=true; try{const v=await api('/api/rules/suggest',{thread_id:th,part:b.dataset.part,current:t.value}); if(v.add){addTo(t,v.add); msg('Added to '+b.dataset.part+'. Not saved yet: edit it, then click Save.')} else msg('Nothing to add to '+b.dataset.part+'.')}catch(e){msg(e.message)} b.disabled=false});}
   }catch(e){$('#peekbody').innerHTML='<div class="pnote" style="color:var(--err)">'+esc(e.message)+'</div>'}
 }
 const closePeek=()=>$('#veil').classList.remove('show');
@@ -501,9 +616,9 @@ async function pollStatus(){
 /* what you were doing survives reloads and updates */
 (()=>{let S={}; try{S=JSON.parse(localStorage.getItem('ea_state_v2')||'{}')}catch(e){}
   const into=(o,k)=>{if(S[k]) Object.assign(o,S[k])};
-  into(replies,'replies'); into(picks,'picks'); into(ovr,'ovr'); into(disc,'disc'); Object.keys(disc).forEach(k=>{disc[k].open=false}); into(expl,'expl'); into(crit,'crit'); Object.keys(crit).forEach(k=>{if(crit[k].err) delete crit[k]});  into(showDiff,'showDiff'); into(undoStack,'undoStack'); into(boxSnap,'boxSnap'); into(selDraft,'selDraft'); into(sel,'sel');
+  into(replies,'replies'); into(picks,'picks'); into(ovr,'ovr'); into(disc,'disc'); Object.keys(disc).forEach(k=>{disc[k].open=false}); into(expl,'expl'); into(crit,'crit'); into(sigs,'sigs'); Object.keys(crit).forEach(k=>{if(crit[k].err) delete crit[k]});  into(showDiff,'showDiff'); into(undoStack,'undoStack'); into(boxSnap,'boxSnap'); into(selDraft,'selDraft'); into(sel,'sel');
   Object.values(disc).forEach(d=>{d.busy=false; (d.msgs||[]).forEach(m=>m.loading=false)});
-  const save=()=>{try{localStorage.setItem('ea_state_v2',JSON.stringify({replies,picks,ovr,disc,expl,crit,openD,showDiff,undoStack,boxSnap,selDraft,sel}))}catch(e){}};
+  const save=()=>{try{localStorage.setItem('ea_state_v2',JSON.stringify({replies,picks,ovr,disc,expl,crit,sigs,openD,showDiff,undoStack,boxSnap,selDraft,sel}))}catch(e){}};
   setInterval(save,1000); addEventListener('beforeunload',save); document.addEventListener('visibilitychange',save)})();
 pollStatus(); loadInbox();
 </script></body></html>

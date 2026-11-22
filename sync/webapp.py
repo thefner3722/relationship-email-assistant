@@ -28,6 +28,11 @@ def create_app(db_path, ctx_factory, gmail_factory, my_addresses, status_fn=None
     """ctx_factory(con) -> drafting.Ctx.  gmail_factory() -> a Gmail service that can create drafts, or None."""
     app = Flask(__name__)
     mine = [a.lower() for a in my_addresses]
+    make_ctx = ctx_factory
+
+    def ctx_factory(c):                    # the live app always uses the newest saved rules (see latest_rules in assemble.py)
+        x = make_ctx(c); x.latest_rules = True
+        return x
 
     def con():
         return db.connect(db_path)
@@ -81,15 +86,25 @@ def create_app(db_path, ctx_factory, gmail_factory, my_addresses, status_fn=None
     def thread(thread_id):
         return jsonify(drafting.thread_view(con(), thread_id, mine))
 
+    def ctx_for(c, b):
+        """The context for one draft request. Applies the page's Thinking switch: on = the drafter thinks at "medium", off = "none"
+        (the two settings measured in the M4 evaluation). A request without the field leaves the provider's default, as before."""
+        ctx = ctx_factory(c)
+        ctx.auto_commitments = bool(b.get("auto_commitments"))     # the switch in the Commitments row: read new emails for commitments before drafting
+        t = getattr(ctx.models, "thinking", None)
+        if t is not None and "thinking" in b:
+            t["effort"] = "medium" if b.get("thinking") else "none"
+        return ctx
+
     @app.post("/api/draft")
     def draft():
         b = body(); c = con()
-        return jsonify(drafting.write_reply(c, ctx_factory(c), b.get("thread_id", ""), b.get("request", ""), new_session=bool(b.get("new_chat")), email_id=b.get("email_id")))
+        return jsonify(drafting.write_reply(c, ctx_for(c, b), b.get("thread_id", ""), b.get("request", ""), new_session=bool(b.get("new_chat")), email_id=b.get("email_id")))
 
     @app.post("/api/revise")
     def revise():
         b = body(); c = con()
-        return jsonify(drafting.revise(c, ctx_factory(c), int(b.get("draft_id", 0)), b.get("request", ""), b.get("current_text"), b.get("email_id")))
+        return jsonify(drafting.revise(c, ctx_for(c, b), int(b.get("draft_id", 0)), b.get("request", ""), b.get("current_text"), b.get("email_id")))
 
     @app.post("/api/explain")
     def explain():
@@ -140,6 +155,87 @@ def create_app(db_path, ctx_factory, gmail_factory, my_addresses, status_fn=None
             return jsonify(audit=a["audit"], tokens=a["tokens"], preview=False, searches=a.get("searches", []))
         return jsonify(drafting.context_preview(c, ctx_factory(c), request.args.get("thread_id", "")))
 
+    @app.get("/api/rules")
+    def rules_get():                                   # the contact's objectives and instructions, for the editor in the Context pop-over
+        return jsonify(drafting.rules_get(con(), my_addresses, request.args.get("thread_id", "")))
+
+    @app.post("/api/rules")
+    def rules_set():
+        b = body()
+        return jsonify(drafting.rules_set(con(), my_addresses, b.get("thread_id", ""), b.get("objectives", ""), b.get("instructions", "")))
+
+    @app.post("/api/rules/suggest")
+    def rules_suggest():
+        b = body(); c = con()
+        return jsonify(drafting.rules_suggest(c, ctx_factory(c), b.get("thread_id", ""), b.get("part", "instructions"), b.get("current", "")))
+
+    @app.get("/api/commitments")
+    def commitments_get():                             # open commitments with the contact, for the editor in the Context pop-over
+        return jsonify(drafting.commitments_get(con(), my_addresses, request.args.get("thread_id", "")))
+
+    @app.post("/api/commitments")
+    def commitments_set():
+        b = body()
+        return jsonify(drafting.commitments_set(con(), my_addresses, b.get("thread_id", ""), b.get("to_them", ""), b.get("to_you", "")))
+
+    @app.post("/api/commitments/update")
+    def commitments_update():
+        b = body(); c = con()
+        return jsonify(drafting.commitments_update(c, ctx_factory(c), b.get("thread_id", "")))
+
+    @app.get("/api/uploads")
+    def uploads_get():                                 # files uploaded for the contact, for the Uploads row in the Context pop-over
+        return jsonify(drafting.uploads_get(con(), my_addresses, request.args.get("thread_id", "")))
+
+    @app.post("/api/uploads")
+    def uploads_add():                                 # a form upload: thread_id and one file
+        f = request.files.get("file")
+        if f is None:
+            raise DraftError("No file was sent.")
+        return jsonify(drafting.uploads_add(con(), my_addresses, request.form.get("thread_id", ""), f.filename, f.read()))
+
+    @app.post("/api/uploads/remove")
+    def uploads_remove():
+        b = body()
+        return jsonify(drafting.uploads_remove(con(), my_addresses, b.get("thread_id", ""), b.get("id", 0)))
+
+    @app.get("/api/memory")
+    def memory_get():                                  # facts kept about the contact, for the editor in the Context pop-over
+        return jsonify(drafting.memory_get(con(), my_addresses, request.args.get("thread_id", "")))
+
+    @app.post("/api/memory")
+    def memory_set():
+        b = body()
+        return jsonify(drafting.memory_set(con(), my_addresses, b.get("thread_id", ""), b.get("text", ""), b.get("summary", "")))
+
+    @app.post("/api/memory/suggest")
+    def memory_suggest():
+        b = body(); c = con()
+        return jsonify(drafting.memory_suggest(c, ctx_factory(c), b.get("thread_id", ""), b.get("current", "")))
+
+    @app.post("/api/memory/summary")
+    def memory_summary():
+        b = body(); c = con()
+        return jsonify(drafting.summary_suggest(c, ctx_factory(c), b.get("thread_id", ""), b.get("current", "")))
+
+    @app.get("/api/global-rules")
+    def global_get():                                  # instructions and rules for every contact, for the editor in the Context pop-over
+        return jsonify(drafting.global_get(con()))
+
+    @app.post("/api/global-rules")
+    def global_set():
+        return jsonify(drafting.global_set(con(), body().get("text", "")))
+
+    @app.post("/api/global-rules/style")
+    def global_style():
+        b = body(); c = con()
+        return jsonify(drafting.style_suggest(c, ctx_factory(c), b.get("n", 50), b.get("current", "")))
+
+    @app.get("/api/trace")
+    def trace():                                       # the step trace of one draft request (the latest one when no draft is named)
+        did = request.args.get("draft_id")
+        return jsonify(steps=db.trace_steps(con(), int(did) if did else None))
+
     @app.post("/api/approve")
     def approve():
         b = body(); c = con()
@@ -160,6 +256,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--me", help="your email addresses, comma separated")
     ap.add_argument("--port", type=int, default=5057)
+    ap.add_argument("--host", default="127.0.0.1", help="address to listen on. Keep 127.0.0.1 on your own computer; a container needs 0.0.0.0 so the published port is reachable")
     ap.add_argument("--critic", action="store_true", help="run the critic on every fresh draft (default off: it doubles the draft cost)")
     ap.add_argument("--rerank", action="store_true", help="turn on split + re-rank (default off; about 2x cost and time)")
     a = ap.parse_args()
@@ -179,7 +276,7 @@ def main():
 
     app = create_app(db.default_path(), ctx_factory, gmail_factory, me)
     print(f"Open http://127.0.0.1:{a.port} in your browser. Press Ctrl+C here to stop.")
-    app.run(host="127.0.0.1", port=a.port, debug=False)
+    app.run(host=a.host, port=a.port, debug=False)
 
 
 if __name__ == "__main__":

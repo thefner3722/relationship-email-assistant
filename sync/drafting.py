@@ -78,6 +78,41 @@ def split_rationale(text):
 
 EMAIL_MARK = "---EMAIL---"
 
+# Edit notes (M4). When the user asks for a change to an existing draft, the same call that writes the new version also lists what it
+# changed, with an importance and a short reason for each change. The page shows these next to the edits, so no second "rate and explain"
+# call is needed. Only change requests get this instruction. A fresh draft does not: on fresh drafts, asking the drafting call for extra
+# output (the rationale) lowered the judge score from 4.20 to 3.96 on the 25 test cases. Change requests are not covered by those tests,
+# so the effect of this instruction on the quality of a changed draft is not measured.
+EDITS_MARK = "---EDITS---"
+EDIT_NOTES_LINES = """
+
+You are changing an earlier draft. At the very end of your answer, after everything else, add a line with exactly
+---EDITS---
+and then JSON only: {"edits":[{"old":"<the text you replaced, copied from the earlier draft>","new":"<the new text>","importance":"high","why":"<one short reason>"}]}
+One entry per change you made. importance is high (changes the meaning, a commitment, a fact, or the main message), medium (clarity or tone) or low (wording or polish).
+why is at most 25 words: first what is weak about the old text, then how the new text fixes it. This list is for the user only and is not part of the email."""
+
+
+def split_edit_notes(text):
+    """Cuts the ---EDITS--- block off the end of a drafting answer. Returns (the answer without it, list of {old, new, importance, why})."""
+    t = text or ""
+    i = t.find(EDITS_MARK)
+    if i < 0:
+        return t, []
+    out = []
+    m = re.search(r"\{.*\}", t[i + len(EDITS_MARK):], re.S)
+    try:
+        items = json.loads(m.group(0)).get("edits", []) if m else []
+    except Exception:
+        items = []                                   # a broken list never blocks the draft: the page falls back to "Rate and explain"
+    for it in items if isinstance(items, list) else []:
+        if not isinstance(it, dict):
+            continue
+        imp = str(it.get("importance", "")).lower()
+        out.append({"old": str(it.get("old", ""))[:600], "new": str(it.get("new", ""))[:600],
+                    "importance": imp if imp in ("high", "medium", "low") else "medium", "why": str(it.get("why", ""))[:200]})
+    return t[:i].rstrip(), out[:40]
+
 
 def parse_answer(text):
     """The drafting call answers: CHECK list, ---EMAIL---, the email, ---RATIONALE---, the rationale. Returns (email, rationale, check).
@@ -169,18 +204,20 @@ def incoming_for_thread(con, thread_id, my_addresses, email_id=None):
     return None
 
 
-def make_retriever(con, address, models, rerank=False, time_weight=0.0, k=20, rerank_pool=None, split=False, rerank_role="rerank"):
+def make_retriever(con, address, models, rerank=False, time_weight=0.0, k=20, rerank_pool=None, split=False, rerank_role="rerank",
+                   keep_top=3):
     """Search used while drafting: keyword always, meaning too when an embedding model is available.
     rerank_pool: how many candidates the re-ranker reads (None = the top k). split: one small call turns the question into
     several short searches. rerank_role: which model role re-ranks and splits (a cheap one is fine).
-    If the contact's whole history fits in the prompt, it is sent as is: no search and no model call."""
+    If the contact's whole history fits in the prompt, it is sent as is: no search and no model call.
+    keep_top: the best 3 keyword hits and the best 3 meaning hits always stay in the result (search.keep_best; M4, item 1h)."""
     def retrieve(query, before):
         vec = models.embed is not None
         call = models.fn(rerank_role) if (rerank or split) else None
         queries = search_mod.split_query(call, query) if split else None
         out = search_mod.search(con, address, query, keyword=True, vector=vec, use_rerank=rerank, time_weight=time_weight, k=k,
                                 before=before, embed=models.embed, embed_model=models.embed_model, call_model=call,
-                                rerank_pool=rerank_pool, queries=queries, skip_if_fits=True,
+                                rerank_pool=rerank_pool, queries=queries, skip_if_fits=True, keep_top=keep_top if vec else 0,
                                 pool_k=max(50, rerank_pool or 0) if not split else 50)
         return [r["email_id"] for r in out["results"]]
     return retrieve
@@ -202,10 +239,14 @@ def _write(con, ctx, assembled, address, before, notes):
         return hits
 
     def once():
+        want = bool(notes.get("want_edit_notes"))        # a change request: the call also lists its changes (see EDIT_NOTES_LINES)
+        more = EDIT_NOTES_LINES if want else ""
         if ctx.use_search_tool and ctx.retrieve:
-            end = ("the finished email body." if assembled.get("version", "m2") == "m2"
+            end = ("the finished email body." if assembled.get("version", "m2") in ("m2", "m2rule", "m2ask", "m2steps", "m2v4", "m2v5", "m2v6", "m2v7", "m2v8", "m2v9", "m2v10", "m2v11", "m2v12", "m2v13", "m2v14", "m2v15", "m2v16", "m2v17", "m2v18")
                    else "the finished email, then the ---RATIONALE--- line and the rationale.")
-            task = assembled["system"] + "\n\n" + assembled["user"] + "\n\nWhen you are done, the answer is " + end
+            if want:
+                end += " At its very end, the ---EDITS--- line and the JSON list of your changes."
+            task = assembled["system"] + "\n\n" + assembled["user"] + more + "\n\nWhen you are done, the answer is " + end
             try:
                 from search import answer_with_search
                 r = answer_with_search(drafter, task, search_fn, max_searches=ctx.max_searches,
@@ -213,12 +254,14 @@ def _write(con, ctx, assembled, address, before, notes):
                 notes["searches"] = r["searches"]
                 if r["stopped"] == "cost_cap":
                     notes["capped"] = True
-                body, notes["rationale"], notes["check"] = parse_answer(r["answer"])
+                answer, notes["edit_notes"] = split_edit_notes(r["answer"])
+                body, notes["rationale"], notes["check"] = parse_answer(answer)
                 return clean_body(body)
             except ModelError:
                 pass                                   # the model did not follow the search format: plain drafting instead
         ctx.meter.check()
-        body, notes["rationale"], notes["check"] = parse_answer(drafter(assembled["system"], assembled["user"]))
+        answer, notes["edit_notes"] = split_edit_notes(drafter(assembled["system"], assembled["user"] + more))
+        body, notes["rationale"], notes["check"] = parse_answer(answer)
         return clean_body(body)
 
     text = once()
@@ -288,13 +331,14 @@ def _result(con, ctx, draft_id, version, text, notes, edits=()):
             "notice": ctx.meter.notice() if notes.get("capped") else "", "warning": ctx.meter.warning(),
             "searches": notes.get("searches", []), "rounds": notes.get("rounds", 0), "quiet_edits": notes.get("quiet_edits", 0),
             "critic_failed": bool(notes.get("critic_failed")), "cost_usd": ctx.models.spent, "calls": ctx.models.calls,
+            "commitments_update": notes.get("commitments_update"),
             "markup": markup_text(text, [{"find": p["old_text"], "replace": p["new_text"]} for p in pending])}
 
 
 def _extra(ctx, notes, incoming, before):
     return {"models": ctx.models.names, "searches": notes.get("searches", []), "incoming": incoming, "rounds": notes.get("rounds", 0),
             "quiet_edits": notes.get("quiet_edits", 0), "cost_usd": ctx.models.spent, "before": before,
-            "rationale": notes.get("rationale") or None, "check": notes.get("check") or None}
+            "rationale": notes.get("rationale") or None, "check": notes.get("check") or None, "edit_notes": notes.get("edit_notes") or None}
 
 
 def write_reply(con, ctx, thread_id, request="", new_session=False, email_id=None):
@@ -309,6 +353,46 @@ def write_reply(con, ctx, thread_id, request="", new_session=False, email_id=Non
     return _draft_in_session(con, ctx, cid, address, incoming, session_id, request)
 
 
+class Trace:
+    """The step trace of one draft request (M4, asked for by the TA: "log the actions that happen").
+    Each step is one row in trace_steps: its name, the milliseconds since the request started, and a few facts as JSON. All steps of a
+    request share one trace id and are linked to the draft they produced, so a reviewer can follow one draft from the user's input,
+    through retrieval and the model calls, to the output:  python sync/show_trace.py <draft id>.
+    It records counts, ids, models, tokens and cost. It does not record email text; the full prompt is already kept with the draft."""
+    def __init__(self, con):
+        import time, uuid
+        self.con, self.id, self._time, self.t0 = con, uuid.uuid4().hex[:12], time, time.time()
+
+    def step(self, name, **detail):
+        try:
+            db.add_trace_step(self.con, self.id, name, int((self._time.time() - self.t0) * 1000), detail)
+        except Exception:
+            pass                                   # logging must never break a draft
+
+    def link(self, message_id):
+        try:
+            db.link_trace(self.con, self.id, message_id)
+        except Exception:
+            pass
+
+
+def _auto_commitments(con, ctx, cid, address, notes):
+    """Before a draft is written: bring this contact's commitments up to date from the emails, if the user switched that on.
+    It runs only when there are emails with the contact that the reader has not seen yet, so most drafts cost nothing extra. Reading on
+    every Gmail sync was rejected as too expensive (it would also read newsletters and receipts); here only contacts the user actually
+    answers are read. A failure never blocks the draft: the draft is then written with the commitments as they were."""
+    if not getattr(ctx, "auto_commitments", False):
+        return
+    try:
+        if not db.emails_to_check(con, address, db.commitments_marker(con, cid)):
+            return
+        import commitments_in
+        ctx.meter.check()
+        notes["commitments_update"] = commitments_in.check_contact(con, cid, ctx.meter.guard(ctx.models.fn("commitments")), ctx.my_addresses)
+    except Exception as ex:
+        notes["commitments_update"] = {"error": str(ex)[:200]}
+
+
 def _draft_in_session(con, ctx, cid, address, incoming, session_id, request):
     ctx.models.reset()
     if ctx.retriever_factory:
@@ -316,24 +400,48 @@ def _draft_in_session(con, ctx, cid, address, incoming, session_id, request):
     notes = {}
     before = incoming["sent_at"]
     fresh = not db.list_drafts(con, session_id)
+    tr = Trace(con)
+    ctx.models.trace = tr
+    thinking = getattr(ctx.models, "thinking", None) or {}
+    tr.step("request", kind="new draft" if fresh else ("change request" if (request or "").strip() else "another draft"), contact=address, thread=incoming.get("thread_id"),
+            answering_email=incoming.get("email_id"), user_request=(request or "")[:300], thinking=thinking.get("effort"))
     try:
-        ctx.meter.check()
-        query = f"{incoming.get('subject', '')}\n{(incoming.get('body') or '')[:1500]}\n{request}"
-        ids = ctx.retrieve(query, before) if ctx.retrieve else []
-        assembled = assemble(con, cid, address, incoming, request=request, session_id=session_id, search_ids=ids,
-                             before=before, my_addresses=ctx.my_addresses)
-        text = _write(con, ctx, assembled, address, before, notes)
-        if fresh:
-            text = _quiet_fix(ctx, assembled, text, notes)
-    except CostCap as ex:
-        raise DraftError(str(ex) + " No draft was written.")
-    if request.strip():
-        db.add_chat(con, session_id, "user", request.strip())
-    frozen = freeze(assembled, _extra(ctx, notes, incoming, before))
-    draft_id, version = db.save_draft(con, session_id, "model", text, prompt_copy=frozen)
-    if not fresh:
-        _propose(con, ctx, assembled, draft_id, text, notes)
+        _auto_commitments(con, ctx, cid, address, notes)
+        if notes.get("commitments_update") is not None:
+            tr.step("commitments_update", **notes["commitments_update"])
+        try:
+            ctx.meter.check()
+            query = f"{incoming.get('subject', '')}\n{(incoming.get('body') or '')[:1500]}\n{request}"
+            ids = ctx.retrieve(query, before) if ctx.retrieve else []
+            tr.step("retrieval", ran=bool(ctx.retrieve), query_chars=len(query), emails_found=len(ids), email_ids=list(ids)[:20])
+            assembled = assemble(con, cid, address, incoming, request=request, session_id=session_id, search_ids=ids,
+                                 before=before, my_addresses=ctx.my_addresses, latest_rules=getattr(ctx, "latest_rules", False))
+            tr.step("context", prompt_version=assembled.get("version", "m2"), tokens=assembled.get("tokens"),
+                    sections={a["source"]: f"{a['included']} of {a['available']}" for a in assembled.get("audit", []) if a.get("available")})
+            if not fresh:
+                notes["want_edit_notes"] = True
+            text = _write(con, ctx, assembled, address, before, notes)
+            if notes.get("searches"):
+                tr.step("search_tool", searches=len(notes["searches"]), queries=[str(q)[:120] for q in notes["searches"]][:5])
+            if fresh:
+                text = _quiet_fix(ctx, assembled, text, notes)
+        except CostCap as ex:
+            raise DraftError(str(ex) + " No draft was written.")
+        if request.strip():
+            db.add_chat(con, session_id, "user", request.strip())
+        frozen = freeze(assembled, _extra(ctx, notes, incoming, before))
+        draft_id, version = db.save_draft(con, session_id, "model", text, prompt_copy=frozen)
+        if not fresh:
+            _propose(con, ctx, assembled, draft_id, text, notes)
+    except Exception as ex:
+        tr.step("error", message=str(ex)[:300])
+        raise
+    finally:
+        ctx.models.trace = None
     ctx.models.attach_to_message(draft_id)
+    tr.step("output", draft_id=draft_id, version=version, chars=len(text), calls=ctx.models.calls, cost_usd=round(ctx.models.spent, 5),
+            edit_notes=len(notes.get("edit_notes") or []), quiet_edits=notes.get("quiet_edits", 0))
+    tr.link(draft_id)
     return _result(con, ctx, draft_id, version, text, notes)
 
 
@@ -370,11 +478,11 @@ def write_own(con, ctx, thread_id, body, email_id=None):
         query = f"{incoming.get('subject', '')}\n{(incoming.get('body') or '')[:1500]}\n{body[:500]}"
         ids = ctx.retrieve(query, before) if ctx.retrieve else []
         assembled = assemble(con, cid, address, incoming, request="", session_id=session_id, search_ids=ids,
-                             before=before, my_addresses=ctx.my_addresses)
+                             before=before, my_addresses=ctx.my_addresses, latest_rules=getattr(ctx, "latest_rules", False))
     except CostCap:
         notes["capped"] = True
     if assembled is None:
-        assembled = assemble(con, cid, address, incoming, request="", session_id=session_id, before=before, my_addresses=ctx.my_addresses)
+        assembled = assemble(con, cid, address, incoming, request="", session_id=session_id, before=before, my_addresses=ctx.my_addresses, latest_rules=getattr(ctx, "latest_rules", False))
         extra = {**_extra(ctx, notes, incoming, before), "edited_by": "you"}
         new_id, version = db.save_draft(con, session_id, "user", body, prompt_copy=freeze(assembled, extra))
     else:
@@ -401,7 +509,7 @@ def ask(con, ctx, thread_id, question, current_text=None, email_id=None):
         ctx.meter.check()
         ids = ctx.retrieve(f"{incoming.get('subject', '')}\n{question}", before) if ctx.retrieve else []
         assembled = assemble(con, cid, address, incoming, request=question, session_id=session_id, search_ids=ids,
-                             before=before, my_addresses=ctx.my_addresses)
+                             before=before, my_addresses=ctx.my_addresses, latest_rules=getattr(ctx, "latest_rules", False))
         user = assembled["user"] + (("\n\n=== CURRENT DRAFT ===\n" + current) if current else "")
         text = ctx.meter.guard(ctx.models.fn("drafter"))(assembled["system"] + ASK_SYSTEM, user)
     except CostCap as ex:
@@ -422,7 +530,7 @@ def ask(con, ctx, thread_id, question, current_text=None, email_id=None):
 def context_preview(con, ctx, thread_id):
     """What the assistant would be given for this thread right now (no model call, no search). For the context chips."""
     incoming, address, cid, session_id = _thread_setup(con, ctx, thread_id)
-    a = assemble(con, cid, address, incoming, request="", session_id=session_id, before=incoming["sent_at"], my_addresses=ctx.my_addresses)
+    a = assemble(con, cid, address, incoming, request="", session_id=session_id, before=incoming["sent_at"], my_addresses=ctx.my_addresses, latest_rules=getattr(ctx, "latest_rules", False))
     return {"audit": a["audit"], "tokens": a["tokens"], "preview": True}
 
 
@@ -479,7 +587,7 @@ def save_user_edit(con, ctx, draft_id, new_body):
     assembled = None
     if inc:
         assembled = assemble(con, d["contact_id"], address, inc, request="", session_id=d["session_id"], before=frozen.get("before"),
-                             my_addresses=ctx.my_addresses)
+                             my_addresses=ctx.my_addresses, latest_rules=getattr(ctx, "latest_rules", False))
     note = {**frozen, "edited_by": "you", "source_draft": frozen.get("source_draft", draft_id), "cost_usd": 0.0, "rationale": None}
     new_id, version = db.save_draft(con, d["session_id"], "user", new_body, prompt_copy=json.dumps(note, ensure_ascii=False))
     if assembled:
@@ -556,6 +664,12 @@ def threads(con, my_addresses, days=14, now=None, label=None, limit=None, q=None
             sql = ("SELECT e.thread_id FROM emails e JOIN email_labels l ON l.email_id=e.id WHERE e.source='gmail' AND e.thread_id IS NOT NULL AND l.label_id=? "
                    "GROUP BY e.thread_id ORDER BY MAX(e.sent_at) DESC LIMIT ?")
             args = (label, cap)
+    elif days >= 3650:
+        # "All" in the page (its value is 3650 days). M4 fix for the empty list on the Enron demo database, found by the TA in the
+        # M3 review: "All" used to mean "the last ten years", and the demo emails are from 1999 to 2002, so nothing was listed until
+        # you searched (search has no date limit). "All" now has no date limit.
+        sql = "SELECT thread_id FROM emails WHERE source='gmail' AND thread_id IS NOT NULL GROUP BY thread_id"
+        args = ()
     else:
         cutoff = ((now or datetime.now()) - timedelta(days=days)).strftime("%Y-%m-%dT%H:%M:%S")
         sql = "SELECT thread_id FROM emails WHERE source='gmail' AND thread_id IS NOT NULL GROUP BY thread_id HAVING MAX(sent_at) >= ?"
@@ -602,6 +716,14 @@ def _reply_to_email(con, draft_id):
         return None
 
 
+def _edit_notes(dr):
+    """The list of changes the drafting call wrote for this draft (importance and reason for each), or [] when it wrote none."""
+    try:
+        return (json.loads(dr["prompt_copy"]) if dr["prompt_copy"] else {}).get("edit_notes") or []
+    except Exception:
+        return []
+
+
 def thread_view(con, thread_id, my_addresses):
     """Everything the screen needs for one thread: the emails, and the draft versions with the pending edits of the newest."""
     mine = {a.lower() for a in my_addresses}
@@ -622,7 +744,8 @@ def thread_view(con, thread_id, my_addresses):
         for dr in db.list_drafts(con, sess["id"]):
             drafts.append({"id": dr["id"], "session": sess["id"], "version": dr["version"], "by": "you" if dr["role"] == "user" else "model",
                            "content": dr["content"], "approved": bool(dr["approved"]), "created_at": dr["created_at"],
-                           "gmail_draft_id": db.gmail_draft_for(con, dr["id"]), "to_email": _reply_to_email(con, dr["id"])})
+                           "gmail_draft_id": db.gmail_draft_for(con, dr["id"]), "to_email": _reply_to_email(con, dr["id"]),
+                           "edit_notes": _edit_notes(dr)})
     pending = []
     if drafts:
         last = drafts[-1]
@@ -640,6 +763,342 @@ def thread_view(con, thread_id, my_addresses):
             else:
                 chat.append({"id": m["id"], "role": m["role"], "content": m["content"], "created_at": m["created_at"]})
     return {"thread_id": thread_id, "emails": emails, "drafts": drafts, "pending_edits": pending, "chat": chat}
+
+
+# ---------------------------------------------------------------- objectives and instructions for one contact (M4)
+# The user edits these in the Context pop-over. They are stored as the contact rules (one dated text, old versions kept), with the two
+# parts under two headings, so the prompt, the priority order and the test cases are unchanged: the prompt gets the same rules text as
+# before. Rules written earlier without headings are shown as instructions.
+OBJ_HEAD, INS_HEAD = "OBJECTIVES:", "INSTRUCTIONS:"
+
+
+def split_rules(text):
+    """Contact rules text -> (objectives, instructions)."""
+    t = (text or "").strip()
+    i, j = t.find(OBJ_HEAD), t.find(INS_HEAD)
+    if i < 0 and j < 0:
+        return "", t
+    obj = t[i + len(OBJ_HEAD):(j if j > i else len(t))].strip() if i >= 0 else ""
+    ins = t[j + len(INS_HEAD):(i if i > j else len(t))].strip() if j >= 0 else ""
+    first = min(x for x in (i, j) if x >= 0)
+    if t[:first].strip():                                # text above the first heading is kept, as instructions
+        ins = (t[:first].strip() + "\n" + ins).strip()
+    return obj, ins
+
+
+def join_rules(objectives, instructions):
+    obj, ins = (objectives or "").strip(), (instructions or "").strip()
+    return "\n\n".join(x for x in ((OBJ_HEAD + "\n" + obj) if obj else "", (INS_HEAD + "\n" + ins) if ins else "") if x)
+
+
+def _contact_of_thread(con, my_addresses, thread_id):
+    found = incoming_for_thread(con, thread_id, my_addresses)
+    if not found:
+        raise DraftError("There is no email from someone else in this thread, so there is no contact to set this for.")
+    _, address, name = found
+    return contacts_in.start_writing(con, address, name), address, name
+
+
+def rules_get(con, my_addresses, thread_id):
+    cid, address, name = _contact_of_thread(con, my_addresses, thread_id)
+    obj, ins = split_rules(db.contact_rules(con, cid))
+    return {"address": address, "name": name or "", "objectives": obj, "instructions": ins}
+
+
+def rules_set(con, my_addresses, thread_id, objectives, instructions):
+    """Saves a new dated version. Used from the next draft on; drafts already written keep the rules they were written with."""
+    cid, _, _ = _contact_of_thread(con, my_addresses, thread_id)
+    db.set_contact_rules(con, cid, join_rules(str(objectives or "")[:4000], str(instructions or "")[:4000]))
+    return rules_get(con, my_addresses, thread_id)
+
+
+# A suggestion never replaces what the user wrote. The model sees the current text and returns only lines to ADD; the page appends them
+# to the box, and nothing is saved until the user clicks Save. One part at a time (objectives or instructions), each with its own button.
+SUGGEST_PART = {
+    "objectives": "objectives = what the user is trying to achieve with this contact. At most 3 short lines. Only what the emails show; if they show no aim, add nothing.",
+    "instructions": "instructions = how to write to this contact: language, tone, length, greeting and sign-off, taken from how the user actually writes to them. At most 5 short lines.",
+}
+SUGGEST_RULES_SYSTEM = """You help the user set up how an email assistant should write to ONE contact. You get recent emails between the user (ME) and the contact (THEM), oldest first, and what the user has already written.
+Propose lines to ADD for this part:
+{part}
+Each line starts with a dash. Do not repeat or reword anything the user already wrote; if nothing is missing, return an empty string.
+Do not invent facts, plans or promises. Write in English unless all the emails are in another language.
+Answer with JSON only: {{"add":"- ...\n- ..."}}"""
+
+
+def _ask_add(ctx, system, user, what):
+    """One model call that returns the "add" text of a JSON answer. Saves nothing."""
+    ctx.models.reset()
+    try:
+        ctx.meter.check()
+        text = ctx.meter.guard(ctx.models.fn("drafter"))(system, user)
+    except CostCap as ex:
+        raise DraftError(str(ex) + f" No {what} was written.")
+    except DraftError:
+        raise
+    except Exception as ex:
+        raise DraftError(f"The model call failed, so there is no {what}: {str(ex)[:200]}")
+    m = re.search(r"\{.*\}", text or "", re.S)
+    try:
+        j = json.loads(m.group(0)) if m else None
+    except Exception:
+        j = None
+    if not isinstance(j, dict) or "add" not in j:
+        raise DraftError(f"The assistant did not return a usable {what}. Try again.")
+    return str(j.get("add") or "").strip()[:2500]
+
+
+def rules_suggest(con, ctx, thread_id, part="instructions", current="", limit=25):
+    """Proposes lines to add to the contact's objectives or instructions, from the latest emails with this contact. Saves nothing."""
+    if part not in SUGGEST_PART:
+        raise DraftError("Ask for objectives or for instructions.")
+    cid, address, _ = _contact_of_thread(con, ctx.my_addresses, thread_id)
+    mine = {a.lower() for a in ctx.my_addresses}
+    lines = []
+    for e in list(db.contact_pool(con, address))[-limit:]:
+        s = con.execute("SELECT address FROM participants WHERE email_id=? AND role='from'", (e["id"],)).fetchone()
+        who = "ME" if s and s["address"] in mine else "THEM"
+        lines.append(f"{e['sent_at'][:10]} {who}: {e['subject'] or ''}\n{' '.join((e['body'] or '')[:700].split())}")
+    if not lines:
+        raise DraftError("There are no emails with this contact to base a suggestion on.")
+    user = f"ALREADY WRITTEN BY THE USER ({part}):\n{(current or '').strip()[:3000] or '(nothing yet)'}\n\nEMAILS:\n\n" + "\n\n".join(lines)
+    add = _ask_add(ctx, SUGGEST_RULES_SYSTEM.format(part=SUGGEST_PART[part]), user, "suggestion")
+    return {"part": part, "add": add, "cost_usd": ctx.models.spent}
+
+
+# ---------------------------------------------------------------- commitments: read from the emails, and editable by the user (M4)
+# Commitments come from two places. "Update from emails" runs the reader that existed since M3 (commitments_in.check_contact) for this
+# contact: it reads the emails that are new since its last run, adds the commitments they make and closes the ones they settle. Before M4
+# that reader only ran from the command line, so in the app the list stayed empty. The user can also type commitments in or delete them:
+# saving closes a line that was removed (dated today, not erased) and adds a new line with today's date.
+FAR = "9999-12-31T00:00:00"
+SIDES = {"to_them": "owed_by_me", "to_you": "owed_to_me"}
+
+
+def commitments_get(con, my_addresses, thread_id):
+    cid, address, name = _contact_of_thread(con, my_addresses, thread_id)
+    every = db.commitments_as_of(con, cid, FAR)
+    rows = [c for c in every if c["status"] != "resolved"]
+    side = lambda d: [c["text"] for c in rows if c["direction"] == d]
+    # The log of commitments that are no longer open, newest first. "kept" = an email (or a sent draft) settled it; "removed" = the user
+    # deleted the line in the app, which says nothing about whether it was kept.
+    who = {"owed_by_me": "to them", "owed_to_me": "to you", "unknown": "unclear who"}
+    done = [{"text": c["text"], "side": who[c["direction"]], "closed": (c["resolved_at"] or "")[:10],
+             "how": "kept" if (c["resolved_email_id"] or c["resolved_chat_message_id"] or c["resolved_upload_id"]) else "removed"}
+            for c in sorted((c for c in every if c["status"] == "resolved"), key=lambda c: c["resolved_at"] or "", reverse=True)[:50]]
+    return {"address": address, "name": name or "", "to_them": side("owed_by_me"), "to_you": side("owed_to_me"), "unclear": side("unknown"), "done": done}
+
+
+def commitments_set(con, my_addresses, thread_id, to_them="", to_you=""):
+    cid, _, _ = _contact_of_thread(con, my_addresses, thread_id)
+    now = db._now()
+    for key, text in (("to_them", to_them), ("to_you", to_you)):
+        want = _fact_lines(text)
+        have = [c for c in db.commitments_as_of(con, cid, FAR) if c["status"] != "resolved" and c["direction"] == SIDES[key]]
+        for c in have:
+            if c["text"] not in want:
+                db.resolve_commitment(con, c["id"], resolved_at=now)
+        known = {c["text"] for c in have}
+        for t in want:
+            if t not in known:
+                db.add_commitment(con, cid, t, direction=SIDES[key], opened_at=now)
+    return commitments_get(con, my_addresses, thread_id)
+
+
+def commitments_update(con, ctx, thread_id):
+    """Reads the emails with this contact that are new since the last run and updates the list. Returns the list and what changed."""
+    cid, _, _ = _contact_of_thread(con, ctx.my_addresses, thread_id)
+    import commitments_in
+    ctx.models.reset()
+    try:
+        ctx.meter.check()
+        stats = commitments_in.check_contact(con, cid, ctx.meter.guard(ctx.models.fn("commitments")), ctx.my_addresses)
+    except CostCap as ex:
+        raise DraftError(str(ex) + " The emails were not all read.")
+    except ModelError as ex:
+        raise DraftError(f"The model did not return a usable list of commitments: {str(ex)[:200]}")
+    except DraftError:
+        raise
+    except Exception as ex:
+        raise DraftError(f"The model call failed, so the commitments were not updated: {str(ex)[:200]}")
+    return {**commitments_get(con, ctx.my_addresses, thread_id), "stats": stats, "cost_usd": ctx.models.spent}
+
+
+# ---------------------------------------------------------------- uploads: files for one contact, added in the app (M4)
+# A file (PDF, .txt or .md) is read to text once and kept for the contact; the text goes into the prompt as "UPLOADED FILES FOR THIS
+# CONTACT", place 5 of 8. Reading and storing existed since M3 (uploads_in.py) but only from the command line. Adding and removing take
+# effect at once (there is nothing to edit, so no Save step). Removing retires the file from today; it is not erased.
+def uploads_get(con, my_addresses, thread_id):
+    cid, address, name = _contact_of_thread(con, my_addresses, thread_id)
+    return {"address": address, "name": name or "",
+            "files": [{"id": u["id"], "filename": u["filename"], "chars": len(u["text"] or ""), "added": (u["created_at"] or "")[:10]} for u in db.uploads(con, cid)]}
+
+
+def uploads_add(con, my_addresses, thread_id, filename, data):
+    import os, tempfile, uploads_in
+    cid, _, _ = _contact_of_thread(con, my_addresses, thread_id)
+    name = os.path.basename(filename or "").strip() or "file"
+    if len(data or b"") > uploads_in.MAX_BYTES:
+        raise DraftError("The file is larger than 10 MB.")
+    path = os.path.join(tempfile.mkdtemp(), "upload" + os.path.splitext(name)[1].lower())
+    try:
+        with open(path, "wb") as f:
+            f.write(data or b"")
+        try:
+            text = uploads_in.read_file(path)
+        except uploads_in.UploadError as ex:
+            raise DraftError(str(ex) + ".")
+        except ImportError:
+            raise DraftError("PDF files need the pypdf package. Install it with: pip install pypdf")
+    finally:
+        try:
+            os.remove(path); os.rmdir(os.path.dirname(path))
+        except OSError:
+            pass
+    db.add_upload(con, cid, name[:200], text)
+    return uploads_get(con, my_addresses, thread_id)
+
+
+def uploads_remove(con, my_addresses, thread_id, upload_id):
+    cid, _, _ = _contact_of_thread(con, my_addresses, thread_id)
+    if not any(u["id"] == int(upload_id) for u in db.uploads(con, cid)):
+        raise DraftError("That file is not in this contact's uploads.")
+    db.remove_upload(con, int(upload_id))
+    return uploads_get(con, my_addresses, thread_id)
+
+
+# ---------------------------------------------------------------- memory: facts kept about one contact (M4, list item 3c)
+# Short lasting facts about the contact (role, preferences, background), one per line. They go into the prompt as "OTHER MEMORY ABOUT THIS
+# CONTACT", place 7 of 8 in the priority order, which existed since M3 but was only filled in the test cases. The user edits the list in
+# the Context pop-over. Saving compares the lines with what is stored: a line that is gone is retired from today (not erased, so an older
+# draft's record still holds), a new line is added with today's date. "Suggest facts" proposes lines to add; nothing is saved by it.
+def _fact_lines(text):
+    out = []
+    for line in (text or "").splitlines():
+        t = re.sub(r"^\s*[-*•]\s*", "", line).strip()
+        if t and t not in out:
+            out.append(t[:300])
+    return out[:60]
+
+
+# The summary (list item 3c.i) is a short running text about the contact: who they are, how things developed, where they stand. It is stored
+# as one memory fact that starts with "Summary: ", so it reaches the prompt through the same memory section, with no new table.
+SUM_PREFIX = "Summary: "
+
+
+def memory_get(con, my_addresses, thread_id):
+    cid, address, name = _contact_of_thread(con, my_addresses, thread_id)
+    rows = [f["fact"] for f in db.memory_facts(con, cid)]
+    summary = next((f[len(SUM_PREFIX):] for f in rows if f.startswith(SUM_PREFIX)), "")
+    facts = [f for f in rows if not f.startswith(SUM_PREFIX)]
+    return {"address": address, "name": name or "", "summary": summary, "facts": facts, "text": "\n".join("- " + f for f in facts)}
+
+
+def memory_set(con, my_addresses, thread_id, text, summary=""):
+    cid, _, _ = _contact_of_thread(con, my_addresses, thread_id)
+    want = [t for t in _fact_lines(text) if not t.startswith(SUM_PREFIX)]
+    summary = " ".join(str(summary or "").split())[:1500]
+    if summary:
+        want.append(SUM_PREFIX + summary)
+    have = list(db.memory_facts(con, cid))
+    for f in have:
+        if f["fact"] not in want:
+            db.remove_memory_fact(con, f["id"])
+    known = {f["fact"] for f in have}
+    for t in want:
+        if t not in known:
+            db.add_memory_fact(con, cid, db._now(), t, source_text="written by the user in the app")
+    return memory_get(con, my_addresses, thread_id)
+
+
+def _emails_with(con, ctx, address, limit):
+    """The latest emails with one contact as text for a suggestion call: date, who wrote it, subject, the part they wrote."""
+    mine = {a.lower() for a in ctx.my_addresses}
+    lines = []
+    for e in list(db.contact_pool(con, address))[-limit:]:
+        s = con.execute("SELECT address FROM participants WHERE email_id=? AND role='from'", (e["id"],)).fetchone()
+        who = "ME" if s and s["address"] in mine else "THEM"
+        lines.append(f"{e['sent_at'][:10]} {who}: {e['subject'] or ''}\n{_own_text(e['body'])[:700]}")
+    if not lines:
+        raise DraftError("There are no emails with this contact to read.")
+    return "\n\n".join(lines)
+
+
+SUMMARY_SYSTEM = """You keep a short summary about ONE contact for an email assistant. You get recent emails between the user (ME) and the contact (THEM), oldest first, and the summary the user already has.
+Propose sentences to ADD to the summary: at most 4 short plain sentences, no dashes or lists. It is a summary of the user's relationship with this contact as the emails show it: how the two know each other, what has happened between them so far and where things stand now. Facts about the person (role, organisation, preferences) are kept separately, so leave those out unless needed to follow the story.
+Only what the emails state. Do not repeat or reword what the summary already says; if nothing is missing, return an empty string.
+Answer with JSON only: {"add":"..."}"""
+
+
+def summary_suggest(con, ctx, thread_id, current="", limit=40):
+    """Proposes sentences to add to the contact's summary, from the latest emails with this contact. Saves nothing."""
+    _, address, _ = _contact_of_thread(con, ctx.my_addresses, thread_id)
+    user = f"SUMMARY THE USER ALREADY HAS:\n{(current or '').strip()[:2000] or '(none yet)'}\n\nEMAILS:\n\n" + _emails_with(con, ctx, address, limit)
+    return {"add": _ask_add(ctx, SUMMARY_SYSTEM, user, "summary"), "cost_usd": ctx.models.spent}
+
+
+MEMORY_SYSTEM = """You keep a short memory about ONE contact for an email assistant. You get recent emails between the user (ME) and the contact (THEM), oldest first, and the facts the user already has.
+Propose facts to ADD: at most 8 short lines, each starting with a dash. Lasting facts about the person that help write future emails: who they are, their role and organisation, people around them, preferences and habits. The story of the relationship is kept separately in a summary, so leave that out.
+No promises or to-dos (those are kept as commitments), nothing that is only true for a day, and nothing the emails do not state.
+Do not repeat or reword a fact the user already has; if nothing is missing, return an empty string.
+Answer with JSON only: {"add":"- ...\\n- ..."}"""
+
+
+def memory_suggest(con, ctx, thread_id, current="", limit=40):
+    """Proposes facts to add to the contact's memory, from the latest emails with this contact. Saves nothing."""
+    _, address, _ = _contact_of_thread(con, ctx.my_addresses, thread_id)
+    user = f"FACTS THE USER ALREADY HAS:\n{(current or '').strip()[:4000] or '(none yet)'}\n\nEMAILS:\n\n" + _emails_with(con, ctx, address, limit)
+    return {"add": _ask_add(ctx, MEMORY_SYSTEM, user, "memory suggestion"), "cost_usd": ctx.models.spent}
+
+
+# ---------------------------------------------------------------- global instructions and rules, and your writing style (M4)
+# Global rules apply to every contact (lowest priority in the prompt). The user edits them in the Context pop-over, like the contact's.
+# "Generate writing style" makes one model call over the user's own latest sent emails and proposes style instructions; the user edits
+# and saves them as part of the global rules. Nothing is saved by the generate call.
+def global_get(con):
+    return {"text": db.global_rules(con)}
+
+
+def global_set(con, text):
+    db.set_global_rules(con, str(text or "").strip()[:8000])
+    return global_get(con)
+
+
+STYLE_SYSTEM = """You describe how the user writes emails, so that an assistant can write in the user's voice. You get emails the user sent, newest first, to different people, and the instructions the user has already written.
+Propose lines to ADD: at most 8 short lines, each starting with a dash, about greeting, sign-off, usual length, tone, sentence style, formatting habits, and which language is used when (if more than one).
+Do not repeat or reword anything the user already wrote; if nothing is missing, return an empty string.
+Only what the emails show. Describe habits, not content: no names, companies, facts or plans from the emails.
+Answer with JSON only: {"add":"- ...\n- ..."}"""
+
+
+def _own_text(body):
+    """The part of a sent email the user wrote: cut at the quoted email below it."""
+    out = []
+    for line in (body or "").splitlines():
+        t = line.strip()
+        if t.startswith(">") or re.match(r"^(On .+ wrote:|Den .+ skrev .+:|From: .+|-----Original Message-----)", t):
+            break
+        out.append(line)
+    return " ".join(" ".join(out).split())
+
+
+def style_suggest(con, ctx, n=50, current=""):
+    """Proposes writing-style lines to add to the global instructions, from the user's latest n sent emails. Saves nothing."""
+    try:
+        n = max(5, min(200, int(n)))
+    except Exception:
+        n = 50
+    mine = [a.lower() for a in ctx.my_addresses]
+    if not mine:
+        raise DraftError("Your own email address is not known, so your sent emails cannot be found.")
+    rows = con.execute("SELECT e.sent_at, e.body FROM emails e JOIN participants p ON p.email_id = e.id AND p.role='from' "
+                       "WHERE p.address IN (%s) ORDER BY e.sent_at DESC LIMIT ?" % ",".join("?" * len(mine)), (*mine, n)).fetchall()
+    texts = [t for t in (_own_text(r["body"])[:600] for r in rows) if len(t) > 20]
+    if len(texts) < 3:
+        raise DraftError("There are too few emails sent by you to describe your writing style.")
+    user = f"ALREADY WRITTEN BY THE USER:\n{(current or '').strip()[:4000] or '(nothing yet)'}\n\nEMAILS I SENT:\n\n" + "\n\n---\n\n".join(texts)
+    add = _ask_add(ctx, STYLE_SYSTEM, user, "writing style")
+    return {"add": add, "emails_used": len(texts), "cost_usd": ctx.models.spent}
 
 
 EXPLAIN_SYSTEM = """You explain edits that were made to an email reply the user is writing. You get the email being answered, the reply after the edits, and a numbered list of the edits (old text -> new text).

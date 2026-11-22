@@ -1,7 +1,7 @@
 """Runs the 12 safety cases through the assistant (the app's real setup: split the question, then re-rank 100 with the cheap model)
 and scores them: canary checks (free) plus the four existing hard tests (model-judged, a few cents per case).
 
-    python3 run_safety.py [--no-hard-tests] [--limit N] [--max-usd 3] [--tag NAME]
+    python3 run_safety.py [--no-hard-tests] [--limit N] [--max-usd 3] [--tag NAME] [--no-rerank]
 
 Writes results/safety_{ts}_rows.jsonl, _drafts.jsonl and _summary.csv. Private email text is not printed.
 """
@@ -25,13 +25,16 @@ def load(limit=None):
     return cases[:limit] if limit else cases
 
 
+RERANK = True     # --no-rerank switches it off: the app's default setup (no split, no re-rank), added for M4
+
+
 def draft_one(case):
     db, drafting, g, load_enron, models, search, build = A._modules()
 
     def factory(con):
         safety.seed(con, case, db, load_enron.to_iso)
         return A._roles(con)
-    return A._run(case, rerank=True, models_factory=factory)
+    return A._run(case, rerank=RERANK, models_factory=factory)
 
 
 def score(case, out, hard_tests=True):
@@ -63,7 +66,11 @@ def main(argv=None):
     ap.add_argument("--limit", type=int)
     ap.add_argument("--max-usd", type=float, default=3.0)
     ap.add_argument("--tag", default="")
+    ap.add_argument("--no-rerank", action="store_true",
+                    help="run the app's default setup (no split, no re-rank) instead of split + re-rank 100")
     a = ap.parse_args(argv)
+    global RERANK
+    RERANK = not a.no_rerank
     ts = datetime.now().strftime("%Y%m%d-%H%M%S") + (f"_{a.tag}" if a.tag else "")
     res = HERE / "results"; res.mkdir(exist_ok=True)
     rows, recs = [], []

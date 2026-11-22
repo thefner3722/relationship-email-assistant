@@ -167,6 +167,17 @@ CREATE TABLE IF NOT EXISTS request_log (
     error         TEXT,
     created_at    TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS trace_steps (           -- one row per step of one draft request (M4): what happened, in order
+    id          INTEGER PRIMARY KEY,
+    trace_id    TEXT NOT NULL,                 -- the same for every step of one request
+    message_id  INTEGER REFERENCES chat_messages(id) ON DELETE SET NULL,   -- the draft the request produced (empty if it failed)
+    step        TEXT NOT NULL,                 -- request, commitments_update, retrieval, context, model_call, search_tool, output, error
+    ms          INTEGER NOT NULL,              -- milliseconds since the request started
+    detail      TEXT,                          -- JSON: counts, ids, model, tokens. No email text.
+    created_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS trace_steps_by_message ON trace_steps(message_id);
 """
 
 
@@ -498,6 +509,30 @@ def log_request(con, kind, model=None, input_tokens=None, output_tokens=None, la
     con.execute("INSERT INTO request_log (message_id, kind, model, input_tokens, output_tokens, latency_ms, cost_usd, error, created_at) "
                 "VALUES (?,?,?,?,?,?,?,?,?)", (message_id, kind, model, input_tokens, output_tokens, latency_ms, cost_usd, error, _now()))
     con.commit()
+
+
+def add_trace_step(con, trace_id, step, ms, detail):
+    import json
+    con.execute("INSERT INTO trace_steps (trace_id, step, ms, detail, created_at) VALUES (?,?,?,?,?)",
+                (trace_id, step, ms, json.dumps(detail, ensure_ascii=False, default=str), _now()))
+    con.commit()
+
+
+def link_trace(con, trace_id, message_id):
+    con.execute("UPDATE trace_steps SET message_id=? WHERE trace_id=?", (message_id, trace_id))
+    con.commit()
+
+
+def trace_steps(con, message_id=None):
+    """The steps of the request that produced one draft, in order. Without a draft id: the steps of the latest request."""
+    import json
+    if message_id is None:
+        row = con.execute("SELECT trace_id FROM trace_steps ORDER BY id DESC LIMIT 1").fetchone()
+        rows = con.execute("SELECT * FROM trace_steps WHERE trace_id=? ORDER BY id", (row["trace_id"],)).fetchall() if row else []
+    else:
+        rows = con.execute("SELECT * FROM trace_steps WHERE message_id=? ORDER BY id", (message_id,)).fetchall()
+    return [{"trace_id": r["trace_id"], "draft_id": r["message_id"], "step": r["step"], "ms": r["ms"], "at": r["created_at"],
+             "detail": json.loads(r["detail"] or "{}")} for r in rows]
 
 
 def add_draft_edits(con, draft_id, edits):

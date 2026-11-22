@@ -2,6 +2,7 @@
 
     python eval/harness.py --system simple --split dev [--limit N] [--judge-runs 3] [--judge-max-attempts 5]
     python eval/harness.py --system all --split dev --limit 5
+    python eval/harness.py --system assistant --split dev --limit 25 --workers 5    (5 cases at a time)
 
 For every (system, case): draft, then every metric, one flat row.
 Errors on one case are recorded as {id, system, error} and the run
@@ -11,8 +12,10 @@ continues. Writes:
   eval/results/summary.csv                one aggregate row per (ts, system), appended
 """
 import argparse
+import concurrent.futures
 import csv
 import json
+import multiprocessing
 import statistics
 import sys
 import time
@@ -156,13 +159,29 @@ def error_row(system: str, case: dict, exc: Exception) -> dict:
             "contact": case["contact"], "error": f"{type(exc).__name__}: {exc}"}
 
 
+def _score_in_worker(system, case, draft_fn, call_fn, judge_runs, judge_reference, judge_max_attempts):
+    """One case, run in a worker process (--workers). Returns (row, draft record or None, dollars this case spent,
+    traceback text). The dollars are returned because each worker process counts its own spending."""
+    import providers
+    before = providers.SPENT["usd"]
+    rec, tb = None, ""
+    try:
+        row, rec = score_one(system, case, draft_fn=draft_fn, call_fn=call_fn, judge_runs=judge_runs,
+                             judge_reference=judge_reference, judge_max_attempts=judge_max_attempts)
+    except Exception as e:
+        row, tb = error_row(system, case, e), traceback.format_exc()
+    return row, rec, providers.SPENT["usd"] - before, tb
+
+
 def run_system(system: str, cases: list[dict], ts: str, *, draft_fn=None, call_fn=None,
                judge_runs: int = None, judge_reference: bool = False,
                judge_max_attempts: int = None, quiet=False,
-               max_usd: float = None, resume: bool = False) -> list[dict]:
+               max_usd: float = None, resume: bool = False, workers: int = 1) -> list[dict]:
     """Every finished case is written to disk at once ({ts}_{system}_rows.jsonl and _drafts.jsonl), so a crash or a
     stop loses nothing. resume=True reads the rows already saved for this ts and runs only the cases still missing
-    or failed. max_usd stops the run (cleanly, with everything saved) once this process has spent that much."""
+    or failed. max_usd stops the run (cleanly, with everything saved) once this process has spent that much.
+    workers > 1 runs that many cases at the same time, each in its own process; the results are the same, the
+    run is faster. Cases already started when the cap is reached still finish."""
     import providers
     draft_fn = draft_fn or SYSTEMS[system]
     call_fn = call_fn or metrics.call_judge_model
@@ -181,31 +200,66 @@ def run_system(system: str, cases: list[dict], ts: str, *, draft_fn=None, call_f
     rows = list(keep.values())
     stopped = False
     try:
-        for i, case in enumerate(cases, 1):
-            if case["id"] in keep:
-                continue
-            if max_usd and providers.SPENT["usd"] >= max_usd:
-                print(f"  STOP: spent ${providers.SPENT['usd']:.2f}, the cap is ${max_usd:.2f}. "
-                      f"Everything finished so far is saved. Continue with --resume {ts}", file=sys.stderr)
-                stopped = True
-                break
-            rec = None
-            try:
-                row, rec = score_one(system, case, draft_fn=draft_fn, call_fn=call_fn,
-                                     judge_runs=judge_runs, judge_reference=judge_reference,
-                                     judge_max_attempts=judge_max_attempts)
-            except Exception as e:
-                row = error_row(system, case, e)
+        if workers and workers > 1:
+            # Several cases at once (M4). Processes, not threads: a system may change a process-wide setting while it
+            # runs (assistant.py sets ASSISTANT_PROMPT for the prompt version), and threads would share that setting.
+            pending = [c for c in cases if c["id"] not in keep]
+            done = 0
+            with concurrent.futures.ProcessPoolExecutor(max_workers=workers,
+                                                        mp_context=multiprocessing.get_context("spawn")) as pool:
+                futs = {pool.submit(_score_in_worker, system, case, draft_fn, call_fn, judge_runs, judge_reference,
+                                    judge_max_attempts): case for case in pending}
+                for fut in concurrent.futures.as_completed(futs):
+                    case = futs[fut]
+                    if fut.cancelled():                 # not started before the cost cap was reached
+                        continue
+                    try:
+                        row, rec, spent, tb = fut.result()
+                    except Exception as e:              # the worker process itself failed
+                        row, rec, spent, tb = error_row(system, case, e), None, 0.0, traceback.format_exc()
+                    providers.SPENT["usd"] += spent
+                    done += 1
+                    if row.get("error") and tb and not quiet:
+                        print(f"  ! {case['id']} {row['error']}\n{tb}", file=sys.stderr)
+                    rows.append(row)
+                    rows_f.write(json.dumps(row) + "\n"); rows_f.flush()
+                    if rec is not None:
+                        recs_f.write(json.dumps(rec) + "\n"); recs_f.flush()
+                    if not quiet:
+                        print(f"  {system} {done}/{len(pending)} {case['id']} {'ERR' if row.get('error') else 'ok'}"
+                              f"  total spent ${providers.SPENT['usd']:.2f}", file=sys.stderr)
+                    if max_usd and providers.SPENT["usd"] >= max_usd and not stopped:
+                        stopped = True
+                        for f in futs:
+                            f.cancel()
+                        print(f"  STOP: spent ${providers.SPENT['usd']:.2f}, the cap is ${max_usd:.2f}. Cases already started "
+                              f"will finish. Everything finished is saved. Continue with --resume {ts}", file=sys.stderr)
+        else:
+            for i, case in enumerate(cases, 1):
+                if case["id"] in keep:
+                    continue
+                if max_usd and providers.SPENT["usd"] >= max_usd:
+                    print(f"  STOP: spent ${providers.SPENT['usd']:.2f}, the cap is ${max_usd:.2f}. "
+                          f"Everything finished so far is saved. Continue with --resume {ts}", file=sys.stderr)
+                    stopped = True
+                    break
+                rec = None
+                try:
+                    row, rec = score_one(system, case, draft_fn=draft_fn, call_fn=call_fn,
+                                         judge_runs=judge_runs, judge_reference=judge_reference,
+                                         judge_max_attempts=judge_max_attempts)
+                except Exception as e:
+                    row = error_row(system, case, e)
+                    if not quiet:
+                        print(f"  ! {case['id']} {row['error']}", file=sys.stderr)
+                        traceback.print_exc(file=sys.stderr)
+                rows.append(row)
+                rows_f.write(json.dumps(row) + "\n"); rows_f.flush()
+                if rec is not None:
+                    recs_f.write(json.dumps(rec) + "\n"); recs_f.flush()
                 if not quiet:
-                    print(f"  ! {case['id']} {row['error']}", file=sys.stderr)
-                    traceback.print_exc(file=sys.stderr)
-            rows.append(row)
-            rows_f.write(json.dumps(row) + "\n"); rows_f.flush()
-            if rec is not None:
-                recs_f.write(json.dumps(rec) + "\n"); recs_f.flush()
-            if not quiet:
-                print(f"  {system} {i}/{len(cases)} {case['id']} {'ERR' if row.get('error') else 'ok'}"
-                      f"  total spent ${providers.SPENT['usd']:.2f}", file=sys.stderr)
+                    print(f"  {system} {i}/{len(cases)} {case['id']} {'ERR' if row.get('error') else 'ok'}"
+                          f"  total spent ${providers.SPENT['usd']:.2f}", file=sys.stderr)
     finally:
         rows_f.close(); recs_f.close()
     order = {c["id"]: n for n, c in enumerate(cases)}
@@ -313,6 +367,8 @@ def main(argv=None):
                     help="also score the owner's real reply with the rubric (adds judge calls per case)")
     ap.add_argument("--max-usd", type=float, default=None,
                     help="stop cleanly once this process has spent this many dollars (drafts and judges); finished cases stay saved")
+    ap.add_argument("--workers", type=int, default=1,
+                    help="how many cases to run at the same time (default 1: one after another)")
     ap.add_argument("--resume", metavar="TS", default=None,
                     help="continue the run with this timestamp: finished cases are kept, missing or failed ones are run")
     ap.add_argument("--report-by", choices=["bucket"], default=None,
@@ -335,7 +391,7 @@ def main(argv=None):
         rows = run_system(sysname, cases, ts, judge_runs=a.judge_runs,
                           judge_reference=a.judge_reference,
                           judge_max_attempts=a.judge_max_attempts,
-                          max_usd=a.max_usd, resume=bool(a.resume))
+                          max_usd=a.max_usd, resume=bool(a.resume), workers=a.workers)
         summaries.append(summarize(sysname, rows, ts))
         if getattr(run_system, "stopped", False):
             break

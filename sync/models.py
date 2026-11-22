@@ -21,6 +21,7 @@ class Models:
     def __init__(self, con, roles, embed=None, embed_model=None):
         self.con, self.roles = con, roles
         self.embed, self.embed_model = embed, embed_model
+        self.trace = None                    # set by drafting for one request: every model call is then also written to the step trace
         self.reset()
 
     def reset(self):
@@ -43,12 +44,17 @@ class Models:
             except Exception as ex:
                 db.log_request(self.con, role, model=spec["name"], latency_ms=int((time.time() - t0) * 1000), error=str(ex)[:300])
                 self.log_ids.append(self.con.execute("SELECT last_insert_rowid()").fetchone()[0])
+                if self.trace:
+                    self.trace.step("model_call", role=role, model=spec["name"], latency_ms=int((time.time() - t0) * 1000), error=str(ex)[:200])
                 raise
             usd = float(r.get("usd") or 0.0)
             self.spent += usd; self.calls += 1
             db.log_request(self.con, role, model=spec["name"], input_tokens=r.get("prompt_tokens"),
                            output_tokens=r.get("completion_tokens"), latency_ms=int((time.time() - t0) * 1000), cost_usd=usd, error=err)
             self.log_ids.append(self.con.execute("SELECT last_insert_rowid()").fetchone()[0])
+            if self.trace:
+                self.trace.step("model_call", role=role, model=spec["name"], input_tokens=r.get("prompt_tokens"),
+                                output_tokens=r.get("completion_tokens"), latency_ms=int((time.time() - t0) * 1000), cost_usd=round(usd, 5))
             return r["text"]
         return call
 
@@ -76,14 +82,21 @@ def real_models(con, max_tokens=3000):
     sys.path.insert(0, run_commitments.eval_dir())
     import config, providers
 
-    def role(env, tokens, default=None, default_price=None):
+    # The Thinking switch (M4): how much the drafter thinks before it writes. None = leave it to the provider's default (as before
+    # M4). The web app sets it per request: "medium" when the switch is on, "none" when it is off. Those are the two settings measured
+    # in the M4 evaluation (25 cases: medium raised all four hard tests from 48% to 60% and the judge score from 4.20 to 4.31, for
+    # about 0.6 cents and 1.4 seconds more per draft). Only the drafter role uses it; the other roles are unchanged.
+    thinking = {"effort": None}
+
+    def role(env, tokens, default=None, default_price=None, thinks=False):
         model = os.environ.get(env) or (default[0] if default else config.GEN_MODEL)
         provider = os.environ.get(env.replace("_MODEL", "_PROVIDER")) or (default[1] if default else config.GEN_PROVIDER)
         if default_price and model == default[0]:
             config.PRICES.setdefault(model, default_price)       # price per million tokens (input, output) for this small model
 
         def call(system, user):
-            r = providers.call_model(provider, model, system + "\n\n" + user, max_tokens=tokens, temperature=1)
+            r = providers.call_model(provider, model, system + "\n\n" + user, max_tokens=tokens, temperature=1,
+                                     reasoning_effort=thinking["effort"] if thinks else None)
             usd = 0.0
             try:
                 pi, po = config.price_for(r["model"], r["backend"])
@@ -93,7 +106,7 @@ def real_models(con, max_tokens=3000):
             return {"text": r["text"], "prompt_tokens": r["prompt_tokens"], "completion_tokens": r["completion_tokens"], "usd": usd}
         return {"name": model, "call": call}
 
-    roles = {"drafter": role("DRAFT_MODEL", max_tokens), "critic": role("CRITIC_MODEL", 2000),
+    roles = {"drafter": role("DRAFT_MODEL", max_tokens, thinks=True), "critic": role("CRITIC_MODEL", 2000),
              "commitments": role("COMMIT_MODEL", 2000), "rerank": role("RERANK_MODEL", 1500),
              "rerank_small": role("RERANK_SMALL_MODEL", 1500, ("gpt-6-luna", "openai"), (0.10, 0.50))}   # the cheap re-ranker
     embed, embed_model = None, os.environ.get("EMBED_MODEL", "text-embedding-3-small")
@@ -107,4 +120,6 @@ def real_models(con, max_tokens=3000):
             return [d.embedding for d in r.data]
     except Exception:
         embed = None            # no key or no openai package: keyword search only
-    return Models(con, roles, embed, embed_model)
+    m = Models(con, roles, embed, embed_model)
+    m.thinking = thinking
+    return m

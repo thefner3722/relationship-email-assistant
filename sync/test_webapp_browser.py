@@ -44,7 +44,7 @@ def run():
         pg.click("#ctxlink"); pg.wait_for_selector("#peekbody .src")                                  # context is a pop-over
         assert pg.eval_on_selector("#veil", "e=>e.classList.contains('show')") and pg.query_selector("#body")   # the thread is still there behind it
         assert len(pg.query_selector_all("#peekbody .src")) == 6 and "This email" not in pg.inner_text("#peekbody").split("Highest")[0]   # only the extras, in priority order
-        assert pg.inner_text("#peekbody .src >> nth=0").startswith("Contact rules")
+        assert pg.inner_text("#peekbody .src >> nth=0").startswith("Contact summary and memory")
         pg.screenshot(path="/tmp/new_2_peek.png")
         pg.keyboard.press("Escape")
         assert not pg.eval_on_selector("#veil", "e=>e.classList.contains('show')")

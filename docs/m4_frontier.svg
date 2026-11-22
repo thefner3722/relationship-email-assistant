@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 440" font-family="Helvetica, Arial, sans-serif" font-size="13">
+<rect width="760" height="440" fill="white"/>
+<text x="70" y="22" font-size="15" font-weight="bold">Quality against cost per draft (25 development cases)</text>
+<line x1="70.0" y1="40" x2="70.0" y2="380" stroke="#eee"/><text x="70.0" y="398" text-anchor="middle" fill="#555">0.0</text>
+<line x1="180.0" y1="40" x2="180.0" y2="380" stroke="#eee"/><text x="180.0" y="398" text-anchor="middle" fill="#555">0.5</text>
+<line x1="290.0" y1="40" x2="290.0" y2="380" stroke="#eee"/><text x="290.0" y="398" text-anchor="middle" fill="#555">1.0</text>
+<line x1="400.0" y1="40" x2="400.0" y2="380" stroke="#eee"/><text x="400.0" y="398" text-anchor="middle" fill="#555">1.5</text>
+<line x1="510.0" y1="40" x2="510.0" y2="380" stroke="#eee"/><text x="510.0" y="398" text-anchor="middle" fill="#555">2.0</text>
+<line x1="620.0" y1="40" x2="620.0" y2="380" stroke="#eee"/><text x="620.0" y="398" text-anchor="middle" fill="#555">2.5</text>
+<line x1="730.0" y1="40" x2="730.0" y2="380" stroke="#eee"/><text x="730.0" y="398" text-anchor="middle" fill="#555">3.0</text>
+<line x1="70" y1="380.0" x2="730" y2="380.0" stroke="#eee"/><text x="62" y="384.0" text-anchor="end" fill="#555">4.00</text>
+<line x1="70" y1="312.0" x2="730" y2="312.0" stroke="#eee"/><text x="62" y="316.0" text-anchor="end" fill="#555">4.10</text>
+<line x1="70" y1="244.0" x2="730" y2="244.0" stroke="#eee"/><text x="62" y="248.0" text-anchor="end" fill="#555">4.20</text>
+<line x1="70" y1="176.0" x2="730" y2="176.0" stroke="#eee"/><text x="62" y="180.0" text-anchor="end" fill="#555">4.30</text>
+<line x1="70" y1="108.0" x2="730" y2="108.0" stroke="#eee"/><text x="62" y="112.0" text-anchor="end" fill="#555">4.40</text>
+<line x1="70" y1="40.0" x2="730" y2="40.0" stroke="#eee"/><text x="62" y="44.0" text-anchor="end" fill="#555">4.50</text>
+<text x="400.0" y="426" text-anchor="middle">Cost per draft (US cents)</text>
+<text transform="translate(18 210.0) rotate(-90)" text-anchor="middle">Judge score, overall (1 to 5)</text>
+<circle cx="161.9" cy="298.4" r="6" fill="white" stroke="#1a1a1a" stroke-width="2"/>
+<text x="171.9" y="290.4">Simple (no history)</text>
+<circle cx="603.0" cy="270.1" r="6" fill="white" stroke="#1a1a1a" stroke-width="2"/>
+<text x="613.0" y="262.1">Full-history baseline</text>
+<circle cx="380.3" cy="230.4" r="6" fill="white" stroke="#1a1a1a" stroke-width="2"/>
+<text x="390.3" y="222.4">Assistant, prompt v0</text>
+<circle cx="423.3" cy="245.7" r="6" fill="white" stroke="#1a1a1a" stroke-width="2"/>
+<text x="433.3" y="237.7">Assistant, prompt v11</text>
+<circle cx="631.8" cy="106.9" r="6" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="2"/>
+<text x="641.8" y="98.9">Full-history baseline, thinking</text>
+<circle cx="554.2" cy="168.6" r="6" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="2"/>
+<text x="564.2" y="160.6">Assistant, prompt v11, thinking</text>
+<text x="730" y="54" text-anchor="end" fill="#555" font-size="12">filled dot: drafter thinks (medium); open dot: no thinking</text></svg>

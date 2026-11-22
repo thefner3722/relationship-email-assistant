@@ -6,6 +6,27 @@
   assistant_nosearch  the same, but no past emails at all: no search, no search tool (shows what search is worth)
   assistant_check     the same as assistant, but the M3 prompt: CHECK list, email and rationale in the one call (the sections in cache order)
   assistant_nocheck   the same as assistant_check, but without the CHECK list
+  assistant_m2rule    the same as assistant, plus one narrow rule against new promises by the user (M4)
+  assistant_m2ask     the same as assistant_m2rule, plus the rule to ask the sender when a fact is missing (M4, to-do item 1f)
+  assistant_m2steps   the same as assistant, plus one ordered five-line block on commitments, questions and style (M4, v3)
+  assistant_m2v4      the same as assistant_m2ask (v2) with three edits: needed fact, the exception on next steps, align with style (M4, v4)
+  assistant_m2v5      the same as v4, but the rule replaces the old line "If you lack a fact, say so plainly..." in the fact rules (M4, v5)
+  assistant_m2v6      the same as v5, but the line that called past emails "background" now tells the model to check them first (M4, v6)
+  assistant_m2v7      the same as v6, plus one sentence: keep references to the history in line with the style (M4, v7)
+  assistant_m2v8      the same as v6, with the commitments rule replaced: which commitments count and what to do for each (M4, v8)
+  assistant_m2v9      the same as v6, with a shorter commitments rule: keep yours, follow up on theirs, include new ones (M4, v9)
+  assistant_m2v10     the same as v9, plus one fact rule: do not state the user's own situation or decisions, or tentative things as settled (M4, v10)
+  assistant_m2v11     the same as v9, plus a softer fact rule: every factual claim must be supported by the context or the incoming email (M4, v11)
+  assistant_m2v12     the same as v11, with the fact rule shortened to one sentence (M4, v12)
+  assistant_m2v13     the same as v9, plus one fact rule: claims must be supported, and still address commitments, context, style, objectives (M4, v13)
+  assistant_m2v14     the same as v11, with the current email chain added to the priority list at place 3 (M4, v14; item 1c)
+  assistant_m2v15     the same as v11, with commitments above past emails in the priority list and in the section order (M4, v15)
+  assistant_m2v16     the same as v11, plus one last line: check the draft against the contact rules, the style and the length limit (M4, v16; item 1b)
+  assistant_m2v17     the same as v11, plus one sentence in the commitments rule: answer what this sender is still waiting for (M4, v17)
+  assistant_m2v18     the same as v17, plus one rule: a fact only the user has becomes a blank in square brackets to fill in (M4, v18)
+  assistant_m2v11_split  the same as v11, with query splitting on and no re-rank (M4; item 2d)
+  assistant_m2v11r     the same as v11, and the rationale is written in the same call (M4; item 1e)
+  assistant_m2v11_rerank the same as v11, with re-rank on the top 100; ASSISTANT_SPLIT=1 adds query splitting (M4)
   assistant_critic    the same as assistant, but with the separate critic call on every fresh draft (the old setup, for reference)
 
 Every case runs in its own private in-memory copy of enron_eval.db, filled with that case's rules, memory facts and
@@ -112,7 +133,7 @@ def my_addresses(case):
     return [c.most_common(1)[0][0]] if c else ["me@example.com"]
 
 
-def _run(case, *, rerank=False, search_on=True, models_factory=None, critic=False):
+def _run_pinned(case, *, rerank=False, search_on=True, models_factory=None, critic=False, split_only=False):
     db, drafting, g, load_enron, models, search, build = _modules()
     path = base_db()
     con = g.copy_db(path)
@@ -128,7 +149,7 @@ def _run(case, *, rerank=False, search_on=True, models_factory=None, critic=Fals
     if search_on:
         pool = int(os.environ.get("ASSISTANT_RERANK_POOL", "100")); split = os.environ.get("ASSISTANT_SPLIT") == "1"
         kw["retriever_factory"] = lambda a: drafting.make_retriever(con, a, m, rerank=rerank, rerank_pool=pool if rerank else None,
-                                                                    split=split and rerank, rerank_role="rerank_small")
+                                                                    split=(split and rerank) or split_only, rerank_role="rerank_small")   # split_only: query splitting without re-rank (item 2d)
     ctx = drafting.Ctx(m, me, **kw)
     t0 = time.perf_counter()
     r = drafting.write_reply(con, ctx, tid)
@@ -162,11 +183,24 @@ def draft_critic(case, models_factory=None):
     return _run(case, models_factory=models_factory, critic=True)
 
 
-def _with_prompt(version, case, models_factory=None):
+def _run(case, *, rerank=False, search_on=True, models_factory=None, critic=False, split_only=False):
+    """Runs one case. When no prompt version is asked for, this is the Milestone 3 prompt ("m2", called v0 in the report): the app's own
+    default became v11 in M4, and the "assistant" system must keep producing the Milestone 3 behaviour so its results can be rerun."""
+    pin = "ASSISTANT_PROMPT" not in os.environ
+    if pin:
+        os.environ["ASSISTANT_PROMPT"] = "m2"
+    try:
+        return _run_pinned(case, rerank=rerank, search_on=search_on, models_factory=models_factory, critic=critic, split_only=split_only)
+    finally:
+        if pin:
+            os.environ.pop("ASSISTANT_PROMPT", None)
+
+
+def _with_prompt(version, case, models_factory=None, **run_kw):
     """Run one case with the drafting prompt `version` ("check", "nocheck"); the default is the M2 prompt. The harness runs one case at a time."""
     os.environ["ASSISTANT_PROMPT"] = version
     try:
-        return _run(case, models_factory=models_factory)
+        return _run(case, models_factory=models_factory, **run_kw)
     finally:
         os.environ.pop("ASSISTANT_PROMPT", None)
 
@@ -179,3 +213,114 @@ def draft_check(case, models_factory=None):
 def draft_nocheck(case, models_factory=None):
     """The M3 prompt without the CHECK list: the email, then the rationale. Extra comparison: what the CHECK list does."""
     return _with_prompt("nocheck", case, models_factory)
+
+
+def draft_m2rule(case, models_factory=None):
+    """The M2 prompt plus the narrow new-promise rule (assemble.NEW_PROMISE_RULE). M4 test: does hard test 4 improve without the judge score falling?"""
+    return _with_prompt("m2rule", case, models_factory)
+
+
+def draft_m2ask(case, models_factory=None):
+    """assistant_m2rule plus the ask-the-sender rule (assemble.ASK_SENDER_RULE), to-do item 1f. M4 test: does the judge score for
+    "accounts for context" recover while the hard tests hold?"""
+    return _with_prompt("m2ask", case, models_factory)
+
+
+def draft_m2steps(case, models_factory=None):
+    """v3: the M2 prompt plus the ordered block assemble.STEPS_RULE (answer or decide first, keep existing promises, no new promises,
+    ask one question only when a fact is missing, match the owner's tone and length)."""
+    return _with_prompt("m2steps", case, models_factory)
+
+
+def draft_m2v4(case, models_factory=None):
+    """v4: the M2 prompt plus assemble.V4_RULE (v2 with three edits: "needed fact", the exception on next steps, "aligns with style")."""
+    return _with_prompt("m2v4", case, models_factory)
+
+
+def draft_m2v5(case, models_factory=None):
+    """v5: the M2 prompt with its last fact rule ("If you lack a fact, say so plainly...") replaced by assemble.V5_RULE."""
+    return _with_prompt("m2v5", case, models_factory)
+
+
+def draft_m2v6(case, models_factory=None):
+    """v6: v5 with the "past emails are background" line replaced by assemble.USE_HISTORY_LINE (check the history before writing)."""
+    return _with_prompt("m2v6", case, models_factory)
+
+
+def draft_m2v7(case, models_factory=None):
+    """v7: v6 plus assemble.HISTORY_STYLE_NOTE (references to the history stay in line with the style)."""
+    return _with_prompt("m2v7", case, models_factory)
+
+
+def draft_m2v8(case, models_factory=None):
+    """v8: v6 with the commitments rule replaced by assemble.COMMITMENT_RULE (which commitments count, what to do for each direction)."""
+    return _with_prompt("m2v8", case, models_factory)
+
+
+def draft_m2v9(case, models_factory=None):
+    """v9: v6 with the commitments rule replaced by assemble.COMMITMENT_RULE_V9 (keep yours, follow up on theirs, include new ones)."""
+    return _with_prompt("m2v9", case, models_factory)
+
+
+def draft_m2v10(case, models_factory=None):
+    """v10: v9 plus assemble.OWN_SITUATION_RULE (no statements about the user's own situation or decisions; nothing tentative as settled)."""
+    return _with_prompt("m2v10", case, models_factory)
+
+
+def draft_m2v11(case, models_factory=None):
+    """v11: v9 plus assemble.SUPPORTED_CLAIM_RULE (every factual claim, including about the user's own situation, must be supported)."""
+    return _with_prompt("m2v11", case, models_factory)
+
+
+def draft_m2v12(case, models_factory=None):
+    """v12: v9 plus assemble.SUPPORTED_CLAIM_RULE_V12 (the v11 rule without the emphasis sentence and without the word "factual")."""
+    return _with_prompt("m2v12", case, models_factory)
+
+
+def draft_m2v13(case, models_factory=None):
+    """v13: v9 plus assemble.SUPPORTED_CLAIM_RULE_V13 (claims must be supported, and the reply still addresses commitments, context, style and objectives)."""
+    return _with_prompt("m2v13", case, models_factory)
+
+
+def draft_m2v14(case, models_factory=None):
+    """v14: v11 with the email being answered and its thread at place 3 of the priority list (assemble.PRECEDENCE_V14; item 1c)."""
+    return _with_prompt("m2v14", case, models_factory)
+
+
+def draft_m2v15(case, models_factory=None):
+    """v15: v11 with commitments above past emails, in the priority list (assemble.PRECEDENCE_V15) and in the section order."""
+    return _with_prompt("m2v15", case, models_factory)
+
+
+def draft_m2v16(case, models_factory=None):
+    """v16: v11 plus assemble.STYLE_CHECK_LINE (check the finished draft against the contact rules, the style and the length limit)."""
+    return _with_prompt("m2v16", case, models_factory)
+
+
+def draft_m2v17(case, models_factory=None):
+    """v17: v11 plus assemble.WAITING_ANSWER_LINE (answer what this sender is still waiting for, in one short sentence, when supported)."""
+    return _with_prompt("m2v17", case, models_factory)
+
+
+def draft_m2v11_split(case, models_factory=None):
+    """v11 with query splitting switched on and no re-rank (to-do item 2d: test query splitting end to end). One call to the small
+    model turns the incoming email into up to 4 short searches; their results are merged. In the M3 search test splitting alone
+    raised the needed emails found from 65% to 82%; this system shows whether the drafts get better."""
+    return _with_prompt("m2v11", case, models_factory, split_only=True)
+
+
+def draft_m2v11_rerank(case, models_factory=None):
+    """v11 with re-rank on the top 100 (set ASSISTANT_SPLIT=1 to add query splitting, as the app's --rerank does). Why: the M3 test of
+    re-rank used the v0 prompt, which called past emails "background"; v11 tells the model to check the history first, so better
+    search results might now reach the draft. Re-rank only runs for contacts whose history does not fit in the prompt."""
+    return _with_prompt("m2v11", case, models_factory, rerank=True)
+
+
+def draft_m2v11r(case, models_factory=None):
+    """v11 that also writes the rationale in the same call (assemble.SYSTEM_M2V11R; to-do item 1e)."""
+    return _with_prompt("m2v11r", case, models_factory)
+
+
+def draft_m2v18(case, models_factory=None):
+    """v18: v17 plus assemble.USER_BLANK_LINE (a fact only the user has becomes a blank in square brackets for the user to fill in)."""
+    return _with_prompt("m2v18", case, models_factory)

@@ -246,3 +246,15 @@ sync/_tv.json
 * 5.py
 * 6.py
 sync/tool_check.py
+
+# the example settings file has no secrets and must be in the repository (M4)
+!**/.env.example
+
+# Milestone 4: never commit old login tokens, backup folders or scratch files
+sync/token*
+sync/_to_delete/
+.write_test2
+# runs that stopped half-way (not used in any table)
+eval/results/20261122-004334_*
+eval/results/20261122-010259_*
+eval/results/20261122-010609_*
