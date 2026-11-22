@@ -27,7 +27,7 @@ your own Gmail and is not part of the demo mailbox.
 ## Reproducing the Milestone 4 results
 
 ```
-python -m pytest -q                      # 219 tests, no key needed
+python -m pytest -q                      # the automatic tests, no key needed
 python eval/reproduce.py                 # rebuilds docs/m4_results.md from the saved result files, no model calls
 python eval/reproduce.py --commands      # prints the commands that produce the result files again (these cost money)
 python sync/show_trace.py <draft id>     # the step trace of one draft

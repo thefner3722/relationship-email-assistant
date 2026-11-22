@@ -8,3 +8,4 @@ numpy
 google-api-python-client
 google-auth-oauthlib
 pypdf            # reads uploaded PDF files (sync/uploads_in.py)
+reportlab        # only for one test: it makes a small PDF to check that uploaded PDFs are read (sync/test_uploads_in.py)
