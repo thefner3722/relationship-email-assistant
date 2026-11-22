@@ -153,7 +153,7 @@ del{color:var(--err);background:var(--errbg);border-radius:3px;padding:0 2px}ins
   <div id="tree"></div>
   <div class="sp"></div>
   <select id="days" hidden><option>7</option><option>14</option><option>30</option><option>90</option><option value="3650" selected>All</option></select>
-  <div class="railfoot"><div class="sync" id="sync"></div></div>
+  <div class="railfoot"><a href="/observability" style="color:var(--mute);text-decoration:underline" title="Every draft request and each step it took">Observability</a><div class="sync" id="sync"></div></div>
 </nav>
 <section id="listcol" class="col"><div class="lh"><h3 id="lh">Inbox</h3><div id="lc"></div></div><div id="inbox"></div></section>
 <section id="center" class="col"><div class="hero"><b>Pick an email</b>Choose a thread from the list.</div></section>
@@ -292,7 +292,7 @@ async function render(scroll){
   const selId=(E.find(e=>e.id===sel[thread])||last).id;
   const oe=E.find(e=>e.id===selId), oi=E.indexOf(oe); selNow=selId;
   let ri=oi; while(ri>=0&&E[ri].mine) ri--; const rt=ri>=0?E[ri]:null;
-  const toLine=rt?`Replying to <b>${esc(nm(rt))}</b> · ${esc(rt.sent_at.slice(0,10))} · the email you have selected${ri!==oi?' is yours, so the one before it':''}`:'';
+  const toLine=rt?`Replying to <b>${esc(nm(rt))}</b> · ${esc(rt.sent_at.slice(0,10))} · the email you have selected${ri!==oi?' is yours, so the one before it':''}`:'&nbsp;';
   const many=E.length>1;
   let h=`<div class="pane" id="readpane"><div class="plabel">Email</div><div class="th"><h1>${esc(subj.replace(/^((re|sv|fwd?):\s*)+/i,''))}</h1><div>${esc(who)}${many?` · ${E.length} emails`:''}</div></div>`;
   if(many){

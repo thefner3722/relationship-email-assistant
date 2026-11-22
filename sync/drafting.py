@@ -43,7 +43,8 @@ class Ctx:
         self.retriever_factory = retriever_factory    # retriever_factory(contact_address) -> retrieve (used when set)
         self.use_search_tool = use_search_tool
         self.max_rounds, self.max_searches = max_rounds, max_searches
-        self.meter = CostMeter(lambda: models.spent, warn_at, cap)
+        self.side_spent = 0.0                         # dollars spent on the commitments update before a draft: not counted against the draft's own limit
+        self.meter = CostMeter(lambda: max(0.0, models.spent - self.side_spent), warn_at, cap)
 
 
 # ---------------------------------------------------------------- small checks and text tools
@@ -380,21 +381,36 @@ def _auto_commitments(con, ctx, cid, address, notes):
     """Before a draft is written: bring this contact's commitments up to date from the emails, if the user switched that on.
     It runs only when there are emails with the contact that the reader has not seen yet, so most drafts cost nothing extra. Reading on
     every Gmail sync was rejected as too expensive (it would also read newsletters and receipts); here only contacts the user actually
-    answers are read. A failure never blocks the draft: the draft is then written with the commitments as they were."""
+    answers are read. A failure never blocks the draft: the draft is then written with the commitments as they were.
+    The update has its own cost limit (the warning level of one draft, $0.05) and its cost does not count against the draft's limit.
+    Before this, a contact with a long unread history used the whole $0.10 on reading and no draft was written (found Nov 22 on the
+    demo mailbox). When the limit is reached the reading stops, what was read is kept, and the next draft continues from there."""
     if not getattr(ctx, "auto_commitments", False):
         return
+    start = ctx.models.spent
     try:
         if not db.emails_to_check(con, address, db.commitments_marker(con, cid)):
             return
         import commitments_in
-        ctx.meter.check()
-        notes["commitments_update"] = commitments_in.check_contact(con, cid, ctx.meter.guard(ctx.models.fn("commitments")), ctx.my_addresses)
+        budget, call = ctx.meter.warn_at, ctx.models.fn("commitments")
+
+        def limited(system, user):
+            if ctx.models.spent - start >= budget:
+                raise CostCap("limit")
+            return call(system, user)
+        notes["commitments_update"] = commitments_in.check_contact(con, cid, limited, ctx.my_addresses)
+    except CostCap:
+        notes["commitments_update"] = {"stopped_early": f"Stopped at its own cost limit of ${ctx.meter.warn_at:.2f}. The emails read so far are kept "
+                                                         "and the next draft for this contact continues from there. The draft is written as usual."}
     except Exception as ex:
         notes["commitments_update"] = {"error": str(ex)[:200]}
+    finally:
+        ctx.side_spent = ctx.models.spent - start
 
 
 def _draft_in_session(con, ctx, cid, address, incoming, session_id, request):
     ctx.models.reset()
+    ctx.side_spent = 0.0
     if ctx.retriever_factory:
         ctx.retrieve = ctx.retriever_factory(address)
     notes = {}

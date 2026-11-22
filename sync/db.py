@@ -535,6 +535,32 @@ def trace_steps(con, message_id=None):
              "detail": json.loads(r["detail"] or "{}")} for r in rows]
 
 
+def trace_by_id(con, trace_id):
+    """All steps of one draft request, in order (the observability page)."""
+    import json
+    rows = con.execute("SELECT * FROM trace_steps WHERE trace_id=? ORDER BY id", (trace_id,)).fetchall()
+    return [{"trace_id": r["trace_id"], "draft_id": r["message_id"], "step": r["step"], "ms": r["ms"], "at": r["created_at"],
+             "detail": json.loads(r["detail"] or "{}")} for r in rows]
+
+
+def trace_ids(con, limit=200):
+    """The ids of the latest draft requests, newest first."""
+    return [r["trace_id"] for r in con.execute(
+        "SELECT trace_id, MAX(id) AS last FROM trace_steps GROUP BY trace_id ORDER BY last DESC LIMIT ?", (limit,))]
+
+
+def emails_brief(con, ids):
+    """Date, sender and subject of a few emails, in the order of ids (for lists on the observability page; no email text)."""
+    ids = [int(i) for i in ids if str(i).lstrip("-").isdigit()]
+    if not ids:
+        return []
+    rows = con.execute(
+        "SELECT e.id, e.sent_at, e.subject, (SELECT COALESCE(NULLIF(p.name, ''), p.address) FROM participants p "
+        "WHERE p.email_id=e.id AND p.role='from' LIMIT 1) AS sender FROM emails e WHERE e.id IN (%s)" % ",".join("?" * len(ids)), ids).fetchall()
+    by = {r["id"]: {"id": r["id"], "date": (r["sent_at"] or "")[:10], "sender": r["sender"] or "", "subject": r["subject"] or "(no subject)"} for r in rows}
+    return [by[i] for i in ids if i in by]
+
+
 def add_draft_edits(con, draft_id, edits):
     """Store the critic's proposed edits for a draft. edits: [{"find", "replace", "reason"}], in order."""
     con.executemany("INSERT INTO draft_edits (draft_id, position, old_text, new_text, reason) VALUES (?,?,?,?,?)",

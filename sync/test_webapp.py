@@ -266,6 +266,23 @@ def test_commitments_are_updated_before_a_draft_only_when_switched_on_and_only_w
     assert r["commitments_update"] is None                                                          # nothing new since: no call
 
 
+def test_an_expensive_commitments_update_never_blocks_the_draft():
+    """Found Nov 22 on the demo mailbox: reading a long history used the draft's whole cost limit, and no draft was written."""
+    import drafting
+    path = os.path.join(tempfile.mkdtemp(), "w.db")
+    con = db.connect(path)
+    db.add_email(con, "gmail", "1", "2026-10-20T10:00:00", "anna@firm.com", to=ME, subject="Budget", body="Can you send the deck by Friday?", thread_id="gmail:T1", names={"anna@firm.com": "Anna"})
+    con.close()
+    def ctx_factory(con):
+        c = make(con, Script(DRAFT), Script({"edits": []}))
+        c.models.roles["commitments"]["call"] = Script({"new": [], "resolved": []}, usd=0.20)      # one reading call costs more than a whole draft may
+        return c
+    c = webapp.create_app(path, ctx_factory, lambda: FakeGmail(), ME).test_client()
+    resp = c.post("/api/draft", json={"thread_id": "gmail:T1", "auto_commitments": True})
+    r = resp.get_json()
+    assert resp.status_code == 200 and r.get("body") == DRAFT, r                                         # the draft is written anyway
+
+
 def test_a_file_can_be_uploaded_for_a_contact_listed_used_in_the_prompt_and_removed():
     import io
     drafter = Script(DRAFT, DRAFT)
@@ -279,3 +296,48 @@ def test_a_file_can_be_uploaded_for_a_contact_listed_used_in_the_prompt_and_remo
     assert bad.status_code >= 400 and "Unsupported file type" in bad.get_json()["error"]
     r = c.post("/api/uploads/remove", json={"thread_id": "gmail:T1", "id": r["files"][0]["id"]}).get_json()
     assert r["files"] == []
+
+
+def test_observability_page_lists_requests_and_shows_every_step():
+    """The page the TA asked for: a list of draft requests, and for one request every step with its status and the lists behind the counts."""
+    c, gm = make_app(extra_emails=3)
+    assert c.get("/api/traces").get_json()["traces"] == []                      # nothing logged before the first draft
+    page = c.get("/observability").get_data(as_text=True)
+    assert "Observability" in page and "/api/traces" in page
+    assert 'href="/observability"' in c.get("/").get_data(as_text=True)          # the mailbox links to it
+    r = c.post("/api/draft", json={"thread_id": "gmail:T1", "request": ""}).get_json()
+    c.post("/api/revise", json={"draft_id": r["draft_id"], "request": "shorter"})
+    rows = c.get("/api/traces").get_json()["traces"]
+    assert [x["kind"] for x in rows] == ["change request", "new draft"]          # newest first
+    first = rows[1]
+    assert first["status"] == "ok" and first["contact"] == "anna@firm.com" and first["subject"] == "Budget" and first["draft_id"] == r["draft_id"]
+    assert first["model_calls"] == 2 and first["cost_usd"] > 0
+    d = c.get("/api/traces/" + first["trace_id"]).get_json()
+    steps = {s["step"]: s for s in d["steps"]}
+    assert [s["step"] for s in d["steps"]][0] == "request" and [s["step"] for s in d["steps"]][-1] == "output"
+    assert all(s["status"] in ("ok", "skipped", "failed") and s["label"] for s in d["steps"])
+    assert steps["retrieval"]["status"] == "skipped" and steps["retrieval"]["why"]   # no search in this test app, and the page says so
+    thread = next(a for a in steps["context"]["sections"] if a["source"] == "thread")
+    assert thread["included"] == 3 and len(thread["items"]) == 3 and all(i["title"] for i in thread["items"])   # the emails are listed, not only counted
+    assert c.get("/api/traces/does-not-exist").status_code == 400
+
+
+def test_observability_names_the_emails_the_search_found_and_marks_a_failed_request():
+    import json as _json
+    c, gm = make_app(extra_emails=2)
+    r = c.post("/api/draft", json={"thread_id": "gmail:T1", "request": ""}).get_json()
+    tid = c.get("/api/traces").get_json()["traces"][0]["trace_id"]
+    path = c.application.config["DB_PATH"]
+    con = db.connect(path)
+    con.execute("UPDATE trace_steps SET detail=? WHERE trace_id=? AND step='retrieval'", (_json.dumps({"ran": True, "emails_found": 2, "email_ids": [2, 3]}), tid))
+    db.add_trace_step(con, "failedtrace01", "request", 0, {"kind": "new draft", "contact": "anna@firm.com"})
+    db.add_trace_step(con, "failedtrace01", "error", 12, {"message": "The model did not answer."})
+    con.commit(); con.close()
+    d = c.get("/api/traces/" + tid).get_json()
+    found = next(s for s in d["steps"] if s["step"] == "retrieval")
+    assert found["status"] == "ok" and [e["subject"] for e in found["emails"]] == ["Budget", "Budget"] and all(e["date"] and e["sender"] for e in found["emails"])
+    rows = {x["trace_id"]: x for x in c.get("/api/traces").get_json()["traces"]}
+    assert rows["failedtrace01"]["status"] == "failed" and rows["failedtrace01"]["draft_id"] is None
+    bad = c.get("/api/traces/failedtrace01").get_json()
+    assert bad["steps"][-1]["status"] == "failed" and bad["steps"][-1]["why"] == "The model did not answer."
+

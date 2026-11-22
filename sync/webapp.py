@@ -27,6 +27,7 @@ PAGE = load_page()
 def create_app(db_path, ctx_factory, gmail_factory, my_addresses, status_fn=None):
     """ctx_factory(con) -> drafting.Ctx.  gmail_factory() -> a Gmail service that can create drafts, or None."""
     app = Flask(__name__)
+    app.config["DB_PATH"] = db_path                 # so a test or a tool can find the database this app uses
     mine = [a.lower() for a in my_addresses]
     make_ctx = ctx_factory
 
@@ -235,6 +236,19 @@ def create_app(db_path, ctx_factory, gmail_factory, my_addresses, status_fn=None
     def trace():                                       # the step trace of one draft request (the latest one when no draft is named)
         did = request.args.get("draft_id")
         return jsonify(steps=db.trace_steps(con(), int(did) if did else None))
+
+    @app.get("/observability")
+    def observability():                               # the log of draft requests as a page (asked for by the TA): a list, and every step of each one
+        with open(os.path.join(HERE, "observability.html"), encoding="utf-8") as f:
+            return Response(f.read(), mimetype="text/html")
+
+    @app.get("/api/traces")
+    def traces():
+        return jsonify(traces=review.trace_summaries(con()))
+
+    @app.get("/api/traces/<trace_id>")
+    def trace_one(trace_id):
+        return jsonify(review.trace_detail(con(), trace_id))
 
     @app.post("/api/approve")
     def approve():

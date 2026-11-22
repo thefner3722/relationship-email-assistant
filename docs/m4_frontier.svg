@@ -17,15 +17,15 @@
 <text x="400.0" y="426" text-anchor="middle">Cost per draft (US cents)</text>
 <text transform="translate(18 210.0) rotate(-90)" text-anchor="middle">Judge score, overall (1 to 5)</text>
 <circle cx="161.9" cy="298.4" r="6" fill="white" stroke="#1a1a1a" stroke-width="2"/>
-<text x="171.9" y="290.4">Simple (no history)</text>
+<text x="171.9" y="290.4">M2 no history</text>
 <circle cx="603.0" cy="270.1" r="6" fill="white" stroke="#1a1a1a" stroke-width="2"/>
-<text x="613.0" y="262.1">Full-history baseline</text>
+<text x="613.0" y="262.1">M2 baseline</text>
 <circle cx="380.3" cy="230.4" r="6" fill="white" stroke="#1a1a1a" stroke-width="2"/>
-<text x="390.3" y="222.4">Assistant, prompt v0</text>
+<text x="390.3" y="222.4">M3</text>
 <circle cx="423.3" cy="245.7" r="6" fill="white" stroke="#1a1a1a" stroke-width="2"/>
-<text x="433.3" y="237.7">Assistant, prompt v11</text>
+<text x="433.3" y="237.7">M4</text>
 <circle cx="631.8" cy="106.9" r="6" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="2"/>
-<text x="641.8" y="98.9">Full-history baseline, thinking</text>
+<text x="641.8" y="98.9">M2 baseline (thinking)</text>
 <circle cx="554.2" cy="168.6" r="6" fill="#1a1a1a" stroke="#1a1a1a" stroke-width="2"/>
-<text x="564.2" y="160.6">Assistant, prompt v11, thinking</text>
+<text x="564.2" y="160.6">M4 (thinking)</text>
 <text x="730" y="54" text-anchor="end" fill="#555" font-size="12">filled dot: drafter thinks (medium); open dot: no thinking</text></svg>

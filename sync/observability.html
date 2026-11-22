@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Observability · Email assistant</title>
+<style>
+/* The log of draft requests as a page. Left: every request, newest first. Right: every step of the one you pick, with its status,
+   and the lists behind the counts (the emails the search found, what went into the prompt and what was left out).
+   It shows dates, senders and subjects, never the text of an email. Same colours as the app (page.html). */
+:root{--bg:#0f0f11;--rail:#131315;--panel:#18181b;--panel2:#1f1f23;--ink:#ececef;--mute:#9d9da8;--line:#26262b;--accent:#6c83ff;--soft:#1c2036;--ok:#74d6a4;--okbg:#14301f;--warn:#f0c15a;--warnbg:#332b12;--err:#f4a0a0;--errbg:#3a1c1c}
+*{box-sizing:border-box}
+html,body{height:100%}
+*{scrollbar-width:thin;scrollbar-color:#2e2e36 transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
+a{color:var(--accent);text-decoration:none}a:hover{text-decoration:underline}
+#app{display:grid;grid-template-columns:380px minmax(0,1fr);height:100vh}
+@media (max-width:900px){#app{grid-template-columns:1fr;height:auto}#list{max-height:45vh}}
+#list{border-right:1px solid var(--line);overflow:auto;min-height:0}
+#detail{overflow:auto;min-height:0;padding:22px 28px 60px}
+.lh{position:sticky;top:0;background:var(--bg);z-index:2;padding:18px 18px 12px;border-bottom:1px solid var(--line)}
+.lh h1{margin:0;font-size:16px;font-weight:650;letter-spacing:-.01em;display:flex;align-items:center;gap:9px}
+.lh h1:before{content:"";width:9px;height:9px;border-radius:50%;background:var(--accent)}
+.lh p{margin:4px 0 0;font-size:12px;color:var(--mute)}
+.row{display:block;padding:11px 18px;border-left:2px solid transparent;border-bottom:1px solid var(--line);cursor:pointer;color:inherit}
+.row:hover{background:#141417;text-decoration:none}.row.on{background:var(--soft);border-left-color:var(--accent)}
+.row .t{display:flex;gap:8px;align-items:baseline}
+.row b{font-weight:600;font-size:13.5px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .d,.row .pv{font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .id{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute)}
+.pill{display:inline-block;font-size:11px;line-height:17px;padding:0 8px;border-radius:999px;white-space:nowrap}
+.pill.ok{background:var(--okbg);color:var(--ok)}.pill.failed{background:var(--errbg);color:var(--err)}.pill.skipped{background:var(--panel2);color:var(--mute)}
+h2{margin:0 0 2px;font-size:19px;font-weight:650;letter-spacing:-.01em}
+.sub{color:var(--mute);font-size:13px;margin-bottom:16px}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:0 0 22px}
+.fact{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.fact>span{display:block;font-size:11.5px;color:var(--mute)}.fact b{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.step{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-bottom:10px}
+.step .head{display:flex;align-items:center;gap:12px;padding:11px 14px}
+.step .ms{font:12px ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--mute);width:74px;flex:none;text-align:right}
+.step .name{font-weight:600;flex:1;min-width:0}
+.step .body{border-top:1px solid var(--line);padding:10px 14px 12px 100px;font-size:13px}
+@media (max-width:700px){.step .body{padding-left:14px}}
+.kv{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:2px 14px;margin:0}
+.kv dt{color:var(--mute)}.kv dd{margin:0;overflow-wrap:anywhere}
+.why{color:var(--mute);margin:0 0 8px}
+details{margin-top:8px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
+details>summary{cursor:pointer;padding:7px 11px;font-weight:600;font-size:13px;list-style-position:inside}
+details>summary span{font-weight:400;color:var(--mute);margin-left:6px}
+details ul{list-style:none;margin:0;padding:0 11px 9px}
+details li{padding:5px 0;border-top:1px solid var(--line);display:flex;gap:10px;align-items:baseline}
+details li .w{flex:1;min-width:0;overflow-wrap:anywhere}details li .m{color:var(--mute);font-size:12px;white-space:nowrap}
+details li.out .w{color:var(--mute);text-decoration:line-through}
+.none{color:var(--mute);padding:26px 18px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+</style></head><body>
+<div id="app">
+  <div id="list">
+    <div class="lh"><h1>Observability</h1><p>Every draft request, newest first. <a href="/">Back to the mailbox</a></p></div>
+    <div id="rows"></div>
+  </div>
+  <div id="detail"><div class="none">Pick a request on the left to see every step it took.</div></div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const ms = n => n >= 1000 ? (n / 1000).toFixed(1) + ' s' : n + ' ms';
+const cents = u => u == null ? '' : (100 * u).toFixed(2) + ' cents';
+const when = s => (s || '').replace('T', ' ').slice(0, 19) + ' UTC';
+const NAMES = {incoming: 'The email being answered', request: 'The request', thread: 'This thread', memory: 'Contact summary and memory',
+  contact_rules: 'Contact objectives and instructions', commitments: 'Commitments', past_emails: 'Earlier emails with this contact',
+  past_chats: 'Earlier chats about this contact', uploads: 'Uploaded files', global_rules: 'Global instructions and rules'};
+const SKIP = new Set(['email_ids', 'sections', 'error', 'message']);          // shown as lists or as the status reason, not as plain facts
+const LABEL = {kind: 'Request', contact: 'Contact', thread: 'Thread', answering_email: 'Answering email number', user_request: 'What the user asked for',
+  thinking: 'Thinking', ran: 'Search ran', query_chars: 'Length of the search text', emails_found: 'Emails found', prompt_version: 'Prompt version',
+  tokens: 'Tokens in the prompt', role: 'Role', model: 'Model', input_tokens: 'Tokens in', output_tokens: 'Tokens out', latency_ms: 'Time',
+  cost_usd: 'Cost', searches: 'Searches', queries: 'Search texts', draft_id: 'Draft number', version: 'Version', chars: 'Length of the draft',
+  calls: 'Model calls', edit_notes: 'Edits with a reason', quiet_edits: 'Small fixes applied'};
+let current = null;
+
+function value(k, v) {
+  if (v === null || v === undefined || v === '') return '<span style="color:var(--mute)">none</span>';
+  if (k === 'latency_ms') return ms(v);
+  if (k === 'cost_usd') return cents(v);
+  if (k === 'chars' || k === 'query_chars') return v + ' characters';
+  if (typeof v === 'boolean') return v ? 'yes' : 'no';
+  if (Array.isArray(v)) return v.length ? v.map(esc).join('<br>') : '<span style="color:var(--mute)">none</span>';
+  if (typeof v === 'object') return esc(JSON.stringify(v));
+  return esc(v);
+}
+
+function stepBody(s) {
+  let h = s.why ? `<p class="why">${esc(s.why)}</p>` : '';
+  const keys = Object.keys(s.detail || {}).filter(k => !SKIP.has(k));
+  if (keys.length) h += '<dl class="kv">' + keys.map(k => `<dt>${esc(LABEL[k] || k)}</dt><dd>${value(k, s.detail[k])}</dd>`).join('') + '</dl>';
+  if (s.step === 'retrieval' && s.detail.ran) {
+    const e = s.emails || [];
+    h += `<details ${e.length ? 'open' : ''}><summary>Emails the search found<span>${e.length}</span></summary><ul>` +
+      (e.length ? e.map(x => `<li><span class="w">${esc(x.subject)}</span><span class="m">${esc(x.sender)} · ${esc(x.date)}</span></li>`).join('')
+                : '<li><span class="w" style="color:var(--mute)">The search found nothing.</span></li>') + '</ul></details>';
+  }
+  if (s.step === 'context') {
+    for (const a of (s.sections || [])) {
+      if (!a.available && !a.included) continue;
+      const count = a.available == null ? '' : `${a.included} of ${a.available} in the prompt`;
+      h += `<details><summary>${esc(NAMES[a.source] || a.title)}<span>${count}${a.tokens ? ' · about ' + a.tokens + ' tokens' : ''}${a.never_cut ? ' · never cut' : ''}</span></summary><ul>` +
+        ((a.items || []).length ? a.items.map(i => `<li class="${i.in === false ? 'out' : ''}"><span class="w">${esc(i.title)}</span><span class="m">${esc(i.meta)}${i.in === false ? ' · left out' : ''}</span></li>`).join('')
+                                : '<li><span class="w" style="color:var(--mute)">No separate items to list.</span></li>') + '</ul></details>';
+    }
+  }
+  return h;
+}
+
+async function show(id) {
+  current = id;
+  document.querySelectorAll('.row').forEach(r => r.classList.toggle('on', r.dataset.id === id));
+  const r = await fetch('/api/traces/' + encodeURIComponent(id));
+  const d = await r.json();
+  if (!r.ok) { $('#detail').innerHTML = `<div class="none">${esc(d.error || 'Could not load that request.')}</div>`; return; }
+  const s = d.summary;
+  $('#detail').innerHTML =
+    `<h2>${esc(s.kind ? s.kind[0].toUpperCase() + s.kind.slice(1) : 'Request')} for ${esc(s.contact || 'unknown contact')}</h2>
+     <div class="sub">${esc(s.subject || '')}${s.subject ? ' · ' : ''}<span class="mono">trace ${esc(s.trace_id)}</span> · started ${esc(when(s.started_at))}</div>
+     <div class="facts">
+       <div class="fact"><span>Result</span><b><span class="pill ${s.status}">${s.status === 'ok' ? 'completed' : 'failed'}</span></b></div>
+       <div class="fact"><span>Draft</span><b>${s.draft_id ? 'number ' + s.draft_id + (s.version ? ', version ' + s.version : '') : 'none'}</b></div>
+       <div class="fact"><span>Total time</span><b>${ms(s.total_ms)}</b></div>
+       <div class="fact"><span>Model calls</span><b>${s.model_calls}</b></div>
+       <div class="fact"><span>Cost</span><b>${cents(s.cost_usd)}</b></div>
+     </div>` +
+    d.steps.map((x, i) => `<div class="step"><div class="head"><span class="ms">+${ms(x.ms)}</span>
+        <span class="name">${i + 1}. ${esc(x.label)}${x.step === 'model_call' && x.detail.role ? ' (' + esc(x.detail.role) + ')' : ''}</span>
+        <span class="pill ${x.status}">${x.status}</span></div><div class="body">${stepBody(x)}</div></div>`).join('');
+}
+
+async function load() {
+  const d = await (await fetch('/api/traces')).json();
+  const t = d.traces || [];
+  $('#rows').innerHTML = t.length ? t.map(x =>
+    `<a class="row" href="#${esc(x.trace_id)}" data-id="${esc(x.trace_id)}"><div class="t"><b>${esc(x.contact || 'unknown contact')}</b><span class="pill ${x.status}">${x.status === 'ok' ? 'completed' : 'failed'}</span></div>
+       <div class="pv">${esc(x.kind || 'request')}${x.subject ? ' · ' + esc(x.subject) : ''}</div>
+       <div class="d"><span class="id">${esc(x.trace_id)}</span> · ${esc(when(x.started_at))} · ${ms(x.total_ms)} · ${cents(x.cost_usd)}</div></a>`).join('')
+    : '<div class="none">No draft request has been logged yet. Ask for a draft in the mailbox, then come back.</div>';
+  const want = location.hash.slice(1) || (t[0] && t[0].trace_id);
+  if (want) show(want);
+}
+window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id && id !== current) show(id); });
+load();
+</script>
+</body></html>

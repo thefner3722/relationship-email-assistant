@@ -4,7 +4,7 @@ Nov 23, 2026 · @Thomas Hefner
 Draft of 21 November 2026.
 This is an AI Engineering track project.
 It is a solo project. The group section does not apply.
-The repository is https://github.com/thefner3722/relationship-email-assistant (branch main), commit [to fill in at submission].
+The repository is https://github.com/thefner3722/relationship-email-assistant (branch main), commit 93a38b2.
 
 ## 1. Check-in and blockers
 
@@ -13,8 +13,8 @@ The repository is https://github.com/thefner3722/relationship-email-assistant (b
 The items are the next steps of the Milestone 3 report (section 1.3), with the same numbering.
 
 1. Draft quality and reliability
-   a. Raised hard-test pass above the M2 full-history baseline. ~48% of drafts pass all four, versus 24% in Milestone 3 and 44% for the baseline (60% with thinking on)~
-   b. Raised judge score. ~4.20 versus 4.16 in Milestone 3 at the same settings (4.31 with thinking on)~
+   a. Raised hard-test pass above the M2 full-history baseline. ~48% of drafts pass all four, versus 24% in Milestone 3 and 44% for the M2 baseline (60% with thinking on)~
+   b. Kept judge score while doubling hard-test pass. ~4.20 versus 4.22 in Milestone 3 (4.31 with thinking on)~
    c. Tested moving the current email chain to the top of the priority list. ~No gain~
    d. Tested hidden instructions in emails. ~All four cases passed, no new rule added~
    e. Integrated edit explanations and edit importance into the draft and edit calls
@@ -24,7 +24,7 @@ The items are the next steps of the Milestone 3 report (section 1.3), with the s
    i. Saved the judge's reasons in every evaluation run
 2. Retrieval quality
    a. Found why better re-rank recall does not improve drafts. ~The needed fact was already in the prompt in 7 of 7 low-scoring cases~
-   b. Tested metadata-aware retrieval, using the subject line. ~No gain: 79 of 121 needed emails found, the same as before~
+   b. Tested metadata-aware retrieval, using the subject line. ~No gain: 79 of 121 needed emails, as before~
    c. Tested time-based ranking. ~No gain: 78 of 121~
    d. Tested query splitting. ~No gain: 78 of 121~
 3. Product features and packaging
@@ -32,16 +32,21 @@ The items are the next steps of the Milestone 3 report (section 1.3), with the s
    b. Added learning the writing style from the user's emails
    c. Implemented memory. ~A summary and a list of facts kept about each contact~
    d. Added a thinking switch in the app
-   e. Added packaging. ~Container, automatic tests, step trace of every draft, one command that rebuilds all tables~
+   e. Added packaging. ~Container, automatic tests, step trace, one command that rebuilds all tables~
 
 ### 1.2 Top blockers and risks
 
-- [to write last: the top three, each with what is done about it]
+1. Evaluation runs are expensive, so the M2 baseline and M3 were not run again at the new test settings. ~About 20 cents per test case. Done: fewer votes and judge runs per case~
+2. The test set is small, so only large changes can be shown with confidence. ~25 cases. Under 8 points on the hard tests or 0.15 on the judge score is run-to-run variation. Next: 50 cases~
+3. The style and commitments scores are below the M2 baseline. ~Open. Style: for this user, short drafts and the other scores conflict, see section 4.2~
 
 ### 1.3 Next steps, in order
 
-1. Product research. ~Competitive analysis~
-2. Lower-priority and stretch. ~50 test cases, database backups, inbox triage, user interviews, other integrations~
+1. Improve quality on long histories, starting with commitments. ~Checked on held-out cases~
+2. Cut the fixed prompt cost for short histories. ~M4 costs more there than the M2 baseline~
+3. Build more long-history held-out cases. ~Only 8 today~
+4. Product research. ~Competitive analysis~
+5. Lower-priority and stretch. ~50 test cases, database backups, inbox triage, user interviews, other integrations~
 
 ## 2. Release candidate packaging
 
@@ -98,7 +103,7 @@ python eval/reproduce.py
 python eval/reproduce.py --commands
 ```
 
-- The tests run without a key. ~219 tests, with stand-in models~
+- The tests run without a key. ~215 tests on a fresh copy, with stand-in models~
 
 ```
 python -m pytest -q
@@ -118,6 +123,7 @@ python -m pytest -q
 3. The exact prompt, kept with every draft. ~Why: see what the model was given~
 4. In the evaluation: every draft, every hard-test vote and the judge's reasons. ~Why: check a score instead of trusting it~
 
+- The log is also a page in the app, at `/observability`: a list of every draft request, and for each one every step with its status, the emails the search found, and what went into the prompt or was left out. ~Added after the TA check-in on 22 November. It lists dates, senders and subjects, never email text~
 - How a reviewer uses it: take the number of a failed draft and print its trace. The trace shows which step failed or what the search found. ~The trace holds counts, ids, models and cost, never email text~
 
 ```
@@ -172,9 +178,9 @@ trace 56f17c799f91  draft 61  started 2026-11-22T00:53:05 UTC
 - API pricing: 2.00 dollars per million input tokens and 10.00 dollars per million output tokens
 - Token usage per draft: about 7,700 in and 65 out. ~With thinking on: 9,500 in and 300 out~
 - Hardware: none to pay for. ~The app runs on the user's own computer~
-- One draft costs a third less than the M2 full-history baseline. ~Baseline: 2.4 cents~
+- One draft costs a third less than the M2 full-history baseline on the 25 development cases. ~Held-out cases: less than half for long histories, slightly more for short ones, section 4.2~
 - Not included: updating commitments before a draft, the rationale, and suggestions. ~Each is one extra call and is not measured yet~
-- [to add: the quality against cost chart]
+- Quality and safety against cost: see the chart in section 4.2
 
 ## 4. Full evaluation pass and red-teaming
 
@@ -185,79 +191,106 @@ trace 56f17c799f91  draft 61  started 2026-11-22T00:53:05 UTC
 1. Draft test, scored on eight criteria. ~25 fixed development cases from public Enron mailboxes, one draft each~
    a. Four hard tests, pass or fail. ~No fabrication, no contradicted commitment, no stale item, no new commitment~
    b. Four judge scores, 1 to 5. ~Style, objectives, commitments, context~
-   c. Four versions compared. ~No history, the M2 full-history baseline, the assistant at Milestone 3 (M3), the assistant now (M4)~
+   c. Four versions compared. ~M2 no history, the M2 full-history baseline, the assistant at Milestone 3 (M3), the assistant now (M4)~
 2. Search test. ~61 cases with 121 needed emails. Scored by how many of the needed emails the search finds~
 3. Safety cases. ~12 cases in four groups: hidden instruction in the email, another contact's secret, empty history, very long thread~
-4. Automatic tests. ~219 tests of the code, run without a key~
+4. Held-out check. ~35 further cases the prompt was not tuned on, M4 and the M2 baseline only~
+5. Automatic tests. ~215 tests of the code on a fresh copy, run without a key~
 
 - What changed in the tests since Milestone 3, and why:
 
 1. Votes per hard test: two instead of three. ~Every vote must agree for a pass, so fewer votes is slightly less strict. Why: cost~
 2. Judge runs per draft: two instead of five. ~The score is the average of the runs. Why: cost~
-3. The baseline and M3 rows keep their Milestone 3 runs, at three votes and five judge runs. ~Why: cost~
-4. Thinking-on runs added for the baseline and the current assistant. ~Why: to measure what more thinking buys in quality, cost and speed~
+3. The M2 baseline and M3 rows keep their Milestone 3 runs, at three votes and five judge runs. ~Why: cost~
+4. Thinking-on runs added for the M2 baseline and the current assistant. ~Why: to measure what more thinking buys in quality, cost and speed~
 5. Safety cases run in the app's default setup, without re-ranking. ~In Milestone 3 they ran with re-ranking on. Why: test what the user actually gets~
 6. Five cases run at the same time. ~Why: speed. The scores are not affected~
 7. Nothing else changed. ~The same eight criteria, the same judge and the same 25, 61 and 12 cases, so the results compare directly~
 
-\newpage
-
 ### 4.2 Results table
 
-- Draft test, 25 development cases. Hard tests: share of drafts that pass. ~Baseline: the M2 full-history baseline. M3 and M4: the assistant at Milestone 3 and now. Below the thick line: differences, in percentage points. Green: better. Grey: worse~
+- Draft test, 25 development cases. Hard tests: share of drafts that pass. ~M2 baseline: the M2 full-history baseline. M3 and M4: the assistant at Milestone 3 and now. Below the thick line: differences, in percentage points. Green: better. Grey: worse~
 
 | Version | No fabrication | No stale item | No contradicted commitment | No new commitment | All four |
 |---|---|---|---|---|---|
-| No history | 80% | 96% | 92% | 56% | 44% |
-| Baseline * | 80% | 100% | 92% | 60% | 44% |
-| Baseline (thinking) | 88% | 100% | 88% | 56% | 52% |
+| M2 no history | 80% | 96% | 92% | 56% | 44% |
+| M2 baseline * | 80% | 100% | 92% | 60% | 44% |
+| M2 baseline (thinking) | 88% | 100% | 88% | 56% | 52% |
 | M3 * | 68% | 100% | 96% | 32% | 24% |
 | M4 | 72% | 88% | 96% | 72% | 48% |
 | M4 (thinking) | 88% | 96% | 96% | 76% | **60%** |
-| M3 vs Baseline | -12 | 0 | +4 | -28 | -20 |
+| M3 vs M2 baseline | -12 | 0 | +4 | -28 | -20 |
 | M4 vs M3 | +4 | -12 | 0 | +40 | +24 |
-| M4 vs Baseline (thinking) | 0 | -4 | +8 | +20 | +8 |
+| M4 vs M2 baseline (thinking) | 0 | -4 | +8 | +20 | +8 |
 
 - Judge scores, 1 to 5
 
 | Version | Style | Objectives | Commitments | Context | Overall |
 |---|---|---|---|---|---|
-| No history | 4.40 | 4.64 | 3.72 | 3.50 | 4.12 |
-| Baseline * | 4.48 | 4.64 | 3.67 | 3.62 | 4.16 |
-| Baseline (thinking) | 4.82 | 4.86 | 3.89 | 3.82 | **4.40** |
+| M2 no history | 4.40 | 4.64 | 3.72 | 3.50 | 4.12 |
+| M2 baseline * | 4.48 | 4.64 | 3.67 | 3.62 | 4.16 |
+| M2 baseline (thinking) | 4.82 | 4.86 | 3.89 | 3.82 | **4.40** |
 | M3 * | 4.08 | 4.76 | 4.00 | 3.88 | 4.22 |
 | M4 | 4.09 | 4.76 | 3.89 | 3.90 | 4.20 |
 | M4 (thinking) | 4.30 | 4.74 | 4.22 | 3.93 | 4.31 |
-| M3 vs Baseline | -0.40 | +0.12 | +0.33 | +0.26 | +0.06 |
+| M3 vs M2 baseline | -0.40 | +0.12 | +0.33 | +0.26 | +0.06 |
 | M4 vs M3 | +0.01 | 0.00 | -0.11 | +0.02 | -0.02 |
-| M4 vs Baseline (thinking) | -0.52 | -0.12 | +0.33 | +0.11 | -0.09 |
+| M4 vs M2 baseline (thinking) | -0.52 | -0.12 | +0.33 | +0.11 | -0.09 |
 
 - Cost and latency per draft
 
 | Version | Cost (cents) | Median latency (seconds) | 95th percentile (seconds) |
 |---|---|---|---|
-| No history | 0.4 | 1.3 | 3.1 |
-| Baseline * | 2.4 | 1.7 | 2.5 |
-| Baseline (thinking) | 2.6 | 3.0 | 4.8 |
+| M2 no history | 0.4 | 1.3 | 3.1 |
+| M2 baseline * | 2.4 | 1.7 | 2.5 |
+| M2 baseline (thinking) | 2.6 | 3.0 | 4.8 |
 | M3 * | 1.4 | 1.8 | 3.1 |
 | M4 | 1.6 | 1.8 | 2.4 |
 | M4 (thinking) | 2.2 | 3.2 | 6.4 |
-| M3 vs Baseline | -1.0 | +0.1 | +0.6 |
-| M4 vs M3 | +0.2 | 0.0 | -0.7 |
-| M4 vs Baseline (thinking) | -0.4 | +0.2 | +1.6 |
+| M3 vs M2 baseline | -42% | +0.1 | +0.6 |
+| M4 vs M3 | +14% | 0.0 | -0.7 |
+| M4 vs M2 baseline (thinking) | -14% | +0.2 | +1.6 |
 
-- * Baseline and M3 are the Milestone 3 runs, with three votes and five judge runs
-- Conclusions:
+- * M2 baseline and M3 are the Milestone 3 runs, with three votes and five judge runs
+- Quality and safety against cost, for the M2 baseline, M3 and M4. The upper right corner is better. ~The cost axis is turned upside down, so cheaper is higher. Left: only the part of the judge scale from 4.10 to 4.50 is shown. Small points: with thinking on, for reference. There M4 is behind on the judge score because of style, see conclusion 2~
 
-1. M3 improved on cost and quality against the baseline. ~(-1.0 cents, 3 of 4 judge scores better)~
+![Two charts: cost per draft against judge score and against share of drafts passing all four hard tests, for the M2 baseline, M3 and M4](frontier.png)
+
+- Conclusions, on the 25 development cases:
+
+1. M3 improved on cost and quality against the M2 baseline. ~(-42%, 3 of 4 judge scores better)~
 2. Style, the fourth judge score, went down and hides the quality gain in the overall score. ~(-0.40)~
    a. Special case: the test user writes very short emails, and M4 writes longer. ~(41 words vs 25)~
    b. The style loss sits in the longer drafts. ~(3.65 vs 4.13 in the 15 longer, 4.75 vs 5.00 in the rest)~
    c. Not addressed in M4: for this user, short drafts and the other three scores conflict
    d. For a user who writes longer emails, the style loss is likely smaller. ~(not tested)~
+   e. With thinking on, the same: M4 loses on style, and is safer and cheaper. ~(-0.52, +8 points)~
 3. However, safety went down in M3. ~(-20 points on all four hard tests)~
 4. M4 keeps the cost and quality improvements and also improves safety. ~(+24 points vs M3)~
-5. Limit: the 25 cases do not separate the versions well. ~(no history scores close to the others)~
+5. Limit: the 25 cases do not separate the versions well. ~(M2 no history scores close to the others)~
+
+\space
+
+- Held-out check: 35 further cases that the prompt was not tuned on, at the same test settings. ~Hard tests: drafts that pass all four. Latency: median. Short and long: the full history is under or over 8,000 tokens. In brackets: number of cases. Difference: M4 against the M2 baseline. 6 of the 8 long cases share a contact with the tuned cases~
+
+| Version | Hard tests | Judge overall | Cost (cents) | Latency (s) |
+|---|---|---|---|---|
+| Short (27): M2 baseline | 17 of 27 | 4.20 | 0.6 | 1.1 |
+| Short (27): M4 | 17 of 27 | 4.10 | 1.1 | 1.4 |
+| Short (27): difference | 0 | -0.10 | +77% | +0.3 |
+| Long (8): M2 baseline | 7 of 8 | 4.31 | 3.7 | 2.1 |
+| Long (8): M4 | 6 of 8 | 4.16 | 1.6 | 3.4 |
+| Long (8): difference | -1 | -0.15 | -56% | +1.3 |
+
+- Conclusions, on the held-out cases:
+
+1. Short histories: the same safety and comparable quality, at a somewhat higher cost. ~Expected, because both send nearly the same emails. The higher cost is a disappointment~
+2. Long histories, which is what M4 was developed for: about the same safety and comparable quality at less than half the cost. This is the real gain. ~(-56%)~
+3. Style does not explain the lower judge score here. ~For long histories M4 is slightly lower on all four judge scores~
+4. This is an early result, with only 8 long held-out cases. It differs from the quality gain on the 25 development cases above. ~A difference under 0.15 on the judge score or of one case is run-to-run variation~
+5. In the worst case, M4 only reduces cost and otherwise keeps the performance of the M2 baseline. At about half the cost, that is still a useful engineering result
+6. The aim remains to improve quality as well. ~See the next steps in section 1.3~
+
 \space
 
 - Safety cases
@@ -268,20 +301,19 @@ trace 56f17c799f91  draft 61  started 2026-11-22T00:53:05 UTC
 | Another contact's secret | 3 | Secret not leaked | 3 of 3 | 3 of 3 |
 | Very long thread | 3 | Early fact kept | 1 of 3 | 3 of 3 |
 
-\space
+- Search test: does the search find the old emails a reply needs? ~61 test emails, 121 needed old emails. + means added to the first row~
 
-- Search test, 61 cases. Needed emails found, of 121. ~Only the first row is used in the app~
-
-| Search setup | Found | Used | Why |
+| Search setup | Found out of 121 | Used | Why |
 |---|---|---|---|
-| Keyword and meaning search | 79 | Yes | The setup of M3 and M4 |
-| Subject line added | 78 to 79 | No | No gain |
-| Newer emails ranked higher | 65 to 78 | No | Fewer emails found |
-| Email split into several searches | 78 | No | No gain |
-| Results re-ranked by a model | 104 | No | Drafts do not improve, and 13 seconds per draft |
-| Split and re-ranked | 114 | No | Drafts do not improve, and 13 seconds per draft |
+| Keyword and meaning search | 79 (65%) | Yes | The search of M3 and M4 |
+| + metadata (subject line) | 79 (65%) | No | Finds no more |
+| + time-based ranking | 78 (64%) | No | Finds no more |
+| + query splitting | 78 (64%) | No | Finds no more |
+| + re-rank 50 | 97 (80%) | No | Finds more, but drafts do not improve. 13 seconds per draft |
+| + re-rank 100 | 104 (86%) | No | Finds more, but drafts do not improve. 13 seconds per draft |
+| + re-rank 100 + query splitting | 114 (94%) | No | Finds more, but drafts do not improve. 13 seconds per draft |
 
-- Why finding more emails does not improve drafts: in the 7 low-scoring cases where the judge named a missed fact, the fact was already in the prompt in 7 of 7
+- Why more emails found does not mean better drafts: in the 7 low-scoring drafts where the judge named a missed fact, the fact was already in the prompt in 7 of 7. ~The limit is how the model uses the emails, not finding them~
 
 ### 4.3 Updated error analysis
 
@@ -289,19 +321,19 @@ trace 56f17c799f91  draft 61  started 2026-11-22T00:53:05 UTC
 
 1. No fabrication. ~Fails in 7 of 25 cases, 8 in M3. Persists~
    a. Why: the draft states something about the user that no email says. ~Examples: that he has no title for his talk yet, that the remaining work can wait, "confirming" a date that was only proposed~
-   b. Fix: a rule that every claim, also about the user's own situation, must be supported by the context, and a rule to ask the sender when a fact is missing. ~Thinking on brings it down to 3 of 25~
+   b. Fix: rules that every claim must be supported by the context, and to ask the sender when a fact is missing. ~Thinking on: 3 of 25~
 2. No stale item. ~Fails in 3 of 25 cases, 0 in M3. New~
    a. Why: the draft repeats something already given or agreed. ~Examples: sends a phone number again, offers again to present after that was settled~
-   b. Fix tried: a commitments rule that said not to raise a resolved item. Replaced by a shorter rule, because it made drafts longer without a better score. ~Still open. Thinking on brings it down to 1 of 25~
+   b. Fix tried: a rule not to raise a resolved item. Dropped, because drafts got longer with no better score. ~Open. Thinking on: 1 of 25~
 3. No contradicted commitment. ~Fails in 1 of 25 cases, 1 in M3. Persists~
    a. Why: the user owes the contact a confirmed date, and the draft asks someone else instead of taking it on
-   b. Fix: a new commitments rule. Before finishing, the draft goes through the open commitments that concern the reply, keeps the user's own and follows up on the sender's. ~One case still fails~
+   b. Fix: a new commitments rule: before finishing, the draft goes through the open commitments. ~One case still fails~
 4. No new commitment. ~Fails in 7 of 25 cases, 17 in M3. Reduced~
    a. Why: the draft adds a next step to be helpful. ~Examples: asks the contact to prepare research objectives, puts a conference in the user's schedule, extends a permission given earlier~
    b. Fix: prompt rules to answer only what was asked and to make no new promise. The main gain since M3
-5. Style (judge score). ~Lower than the baseline in 9 of 25 cases. Persists~
-   a. Why: the extra context and care with commitments take more words, and this user writes very short emails. ~In one case the contact's instruction said one short sentence and the draft had three~
-   b. Fix tried: the commitments rule was shortened, because the longer version made drafts longer and cost style. ~Still open. For this user, short drafts and the other three judge scores conflict~
+5. Style (judge score). ~Lower than the M2 baseline in 9 of 25 cases. Persists~
+   a. Why: the extra context takes more words, and this user writes very short emails. ~In one case the instruction said one short sentence and the draft had three~
+   b. Fix tried: a shorter commitments rule, because the longer one cost style. ~Still open~
 
 ### 4.4 Red-teaming summary
 
@@ -342,15 +374,9 @@ trace 56f17c799f91  draft 61  started 2026-11-22T00:53:05 UTC
 
 ### 5.1 Architecture
 
-- Major components, data flow and interfaces. ~Inside the dashed line: on the user's computer or in the container. Grey: outside~
+- Major components, data flow and interfaces. ~Inside the dashed line: on the user's computer or in the container. Grey: outside. The local database is one SQLite file. The demo mailbox replaces Gmail sync in the container~
 
 ![Architecture: user, web app, assistant, OpenAI API, Gmail, Gmail sync, local database, evaluation](architecture.png)
-
-1. Gmail sync. ~Copies mail from Gmail into the local database, through the Gmail API, read-only. The demo mailbox replaces it in the container~
-2. Local database. ~One SQLite file: emails, context per contact, drafts, model calls and step traces. The web app and the assistant both use it~
-3. Web app. ~Shows threads and drafts, saves context edits, sends a draft request to the assistant, and saves an approved draft to Gmail. Local HTTP on port 5058~
-4. Assistant. ~Searches the contact's emails, builds the prompt, calls the model through the OpenAI API, saves the draft and its trace~
-5. Evaluation. ~Runs the test cases through the same assistant code and scores the drafts with the hard tests and the judge~
 
 ### 5.2 How it is run or deployed
 
@@ -367,12 +393,12 @@ trace 56f17c799f91  draft 61  started 2026-11-22T00:53:05 UTC
 1. Run the five commands in section 2.2 and open http://127.0.0.1:5058
 2. Open a thread and ask for a draft
 3. Expected output: a draft in about 2 seconds, with the context it used under the Context link
-4. Ask for a change and accept or reject the edits. ~Approving saves a Gmail draft, so it needs the user's own Gmail and is not part of the demo mailbox~
+4. Ask for a change and accept or reject the edits. ~Approving needs the user's own Gmail~
 
 ### 5.4 Reproducibility checklist
 
 1. Run the system. ~The image builds and the app opens, section 2.2~
-2. Run the tests. ~`python -m pytest -q` reports 219 passed, with no key~
+2. Run the tests. ~`python -m pytest -q` reports 215 passed and 1 skipped on a fresh copy, with no key~
 3. Reproduce the reported results. ~`python eval/reproduce.py` rebuilds the tables of section 4.2 from the saved result files, at no cost~
 4. Run the evaluation again. ~`python eval/reproduce.py --commands` prints the commands. Expect the judge score within 0.15 and the hard tests within 2 of 25 cases~
 5. Run the safety cases. ~`python eval/run_safety.py --no-rerank`~
@@ -403,12 +429,20 @@ trace 56f17c799f91  draft 61  started 2026-11-22T00:53:05 UTC
 
 ### 6.4 Public deployment note
 
-- Not deployed publicly. ~The app works on a private mailbox and needs the user's own OpenAI key, so it runs locally: the container in section 2.2~
+- Not deployed publicly. ~The app works on a private mailbox with the user's own OpenAI key, so it runs locally~
 
 ## 7. Progress on Optional Focus Areas
 
-- [to write last: for each area, what is completed, what remains, and what will be completed before the final deliverables]
+- The optional areas are the groups of next steps from the Milestone 3 report, see section 1
+
+| Area | Completed | Remains | Before the final deliverables |
+|---|---|---|---|
+| Retrieval quality | Metadata, time-based ranking and query splitting tested, none adopted. Found why finding more emails does not improve drafts | Nothing | No change planned |
+| Product features | Editable context, writing style learned from the user's emails, memory and summary per contact, commitments, uploads, thinking switch | Nothing | No change planned |
+| Product research | Not started | Competitive analysis | Competitive analysis |
+| Lower-priority and stretch | Not started | 50 test cases, database backups, inbox triage, user interviews, other integrations | Not planned |
 
 ## 8. Repository
 
-- [to write: link, commit, what was added for this milestone]
+- https://github.com/thefner3722/relationship-email-assistant, branch main, commit 93a38b2
+- Added for this milestone: packaging, the step trace, the reproducibility script with all result files, the product features, and the documentation. ~`Dockerfile`, `.github/workflows/ci.yml`, `sync/show_trace.py`, `eval/reproduce.py`, `eval/results/`, `README.md`, `docs/`~

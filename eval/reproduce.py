@@ -21,15 +21,22 @@ DOCS = HERE.parent / "docs"
 # One entry per row of the results table. files: result files whose cases together make the 25 development cases.
 # votes / judge_runs: how many hard-test votes and judge runs each case got in that run. thinking: the drafter's reasoning effort.
 RUNS = [
-    {"label": "Simple (no history)", "system": "simple", "files": ["20261122-005706_simple.csv"], "votes": 2, "judge_runs": 2, "thinking": "none"},
-    {"label": "Full-history baseline", "system": "layer0", "files": ["20260926-045012_layer0.csv"], "votes": 3, "judge_runs": 5, "thinking": "none"},
-    {"label": "Assistant, prompt v0", "system": "assistant", "files": ["20261025-115147_assistant.csv"], "votes": 3, "judge_runs": 5, "thinking": "none"},
-    {"label": "Assistant, prompt v11", "system": "assistant_m2v11", "files": ["20261116-005028_assistant_m2v11.csv", "20261116-011127_assistant_m2v11.csv"], "votes": 2, "judge_runs": 2, "thinking": "none"},
-    {"label": "Full-history baseline, thinking", "system": "layer0", "files": ["20261121-112221_layer0.csv"], "votes": 2, "judge_runs": 2, "thinking": "medium"},
-    {"label": "Assistant, prompt v11, thinking", "system": "assistant_m2v11", "files": ["20261121-101602_assistant_m2v11.csv", "20261121-105341_assistant_m2v11.csv"], "votes": 2, "judge_runs": 2, "thinking": "medium"},
+    {"label": "M2 no history", "system": "simple", "files": ["20261122-005706_simple.csv"], "votes": 2, "judge_runs": 2, "thinking": "none"},
+    {"label": "M2 baseline", "system": "layer0", "files": ["20260926-045012_layer0.csv"], "votes": 3, "judge_runs": 5, "thinking": "none"},
+    {"label": "M3", "system": "assistant", "files": ["20261025-115147_assistant.csv"], "votes": 3, "judge_runs": 5, "thinking": "none"},
+    {"label": "M4", "system": "assistant_m2v11", "files": ["20261116-005028_assistant_m2v11.csv", "20261116-011127_assistant_m2v11.csv"], "votes": 2, "judge_runs": 2, "thinking": "none"},
+    {"label": "M2 baseline (thinking)", "system": "layer0", "files": ["20261121-112221_layer0.csv"], "votes": 2, "judge_runs": 2, "thinking": "medium"},
+    {"label": "M4 (thinking)", "system": "assistant_m2v11", "files": ["20261121-101602_assistant_m2v11.csv", "20261121-105341_assistant_m2v11.csv"], "votes": 2, "judge_runs": 2, "thinking": "medium"},
 ]
 SAFETY = [("Milestone 3, prompt v0, before the fixes", "safety_20261025-134334_before_rule_summary.csv"),
           ("Milestone 4, prompt v11, after the long-thread fix", "safety_20261121-141833_v11_threadfix_summary.csv")]
+# Held-out check (Nov 22): 35 development cases the M4 prompt was not tuned on, M4 and the M2 baseline at the same settings (2 votes, 2 judge runs).
+# A case counts as long when the full history, as sent by the baseline, is over HELDOUT_LONG_TOKENS prompt tokens.
+HELDOUT = {"M2 baseline": ["20261122-140010_layer0.csv", "20261122-141435_layer0.csv"],
+           "M4": ["20261122-135416_assistant_m2v11.csv", "20261122-141241_assistant_m2v11.csv"]}
+HELDOUT_LONG_TOKENS = 8000
+HELDOUT_SHORT_CASES = "c038,c045,c046,c047,c049,c050,c051,c062,c066,c068,c069,c072,c073,c074,c075,c076,c077,c078,c079,c081,c082,c083,c085,c086,c088,c089,c091"
+HELDOUT_LONG_CASES = "c039,c041,c044,c052,c054,c056,c059,c060"
 HARD = ["no_fabrication", "no_contradicted_commitment", "no_stale_item", "no_new_commitment", "all_hard_pass"]
 JUDGE = ["judge_instructions_and_style", "judge_aligns_with_objectives", "judge_addresses_commitments", "judge_accounts_for_context", "judge_overall"]
 HARD_CASES = "c015,c027,c003,c020,c029,c011,c034,c036,c001,c025"
@@ -66,6 +73,25 @@ def summarise(run):
     out["p50"], out["p95"] = statistics.median(lat), percentile(lat, 0.95)
     out["models"] = sorted({r["model"] for r in rows})
     return out
+
+
+def heldout_table():
+    """M4 against the M2 baseline on the held-out cases, short histories above long ones, each with a difference row."""
+    data = {name: load({"files": files}) for name, files in HELDOUT.items()}
+    base = {r["id"]: r for r in data["M2 baseline"]}
+    out = []
+    for group, keep in (("Short", lambda i: float(base[i]["prompt_tokens"]) <= HELDOUT_LONG_TOKENS), ("Long", lambda i: float(base[i]["prompt_tokens"]) > HELDOUT_LONG_TOKENS)):
+        ids = [i for i in base if keep(i)]
+        num = {}
+        for name in ("M2 baseline", "M4"):
+            rows = [r for r in data[name] if r["id"] in ids]
+            num[name] = (sum(r["all_hard_pass"] == "True" for r in rows), statistics.mean(float(r["judge_overall"]) for r in rows),
+                         100 * statistics.mean(float(r["cost_usd"]) for r in rows), statistics.median(float(r["latency_s"]) for r in rows))
+            p, j, c, l = num[name]
+            out.append([f"{group} ({len(ids)}): {name}", f"{p} of {len(ids)}", f"{j:.2f}", f"{c:.1f}", f"{l:.1f}"])
+        b, m = num["M2 baseline"], num["M4"]
+        out.append([f"{group} ({len(ids)}): difference", f"{m[0] - b[0]:+d}".replace("+0", "0"), f"{m[1] - b[1]:+.2f}", f"{100 * (m[2] / b[2] - 1):+.0f}%", f"{m[3] - b[3]:+.1f}"])
+    return table(["Version", "Hard tests", "Judge overall", "Cost (cents)", "Latency (s)"], out)
 
 
 def table(head, rows):
@@ -108,6 +134,11 @@ def commands():
         for c in ([HARD_CASES, OTHER_CASES] if len(run["files"]) > 1 else [HARD_CASES + "," + OTHER_CASES]):
             print(env.format(v=run["votes"], t=run["thinking"], s=run["system"], c=c, j=run["judge_runs"]))
         print()
+    print("# Held-out check: M4 and the M2 baseline on 35 cases the prompt was not tuned on")
+    for system in ("layer0", "assistant_m2v11"):
+        for c in (HELDOUT_SHORT_CASES + ",c041,c044", "c059,c052,c039,c054,c060,c056"):
+            print(env.format(v=2, t="none", s=system, c=c, j=2))
+    print()
     print("# Safety cases (12): hidden instructions, another contact's secret, empty history, very long thread")
     print("ASSISTANT_PROMPT=m2v11 python run_safety.py --max-usd 3 --tag v11_threadfix --no-rerank")
 
@@ -143,6 +174,9 @@ def main():
         "## Cost, latency and run settings", t3,
         "The rows were not all run with the same number of votes and judge runs (last two columns). More votes make a hard test stricter, "
         "because every vote must agree for a pass.",
+        "## Held-out check: cases the M4 prompt was not tuned on",
+        f"Hard tests: drafts that pass all four. Latency: median. Short and long: the full history is under or over {HELDOUT_LONG_TOKENS:,} prompt tokens. "
+        "Difference: M4 against the M2 baseline.", heldout_table(),
         "## Safety cases", *safety,
         "## Chart", "![Quality against cost per draft](m4_frontier.svg)"])
     print(text)

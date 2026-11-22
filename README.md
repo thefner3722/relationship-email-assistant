@@ -24,6 +24,10 @@ docker run --rm -p 5058:5058 --env-file eval/.env email-assistant
 Then open http://127.0.0.1:5058, open a thread and ask for a draft. Approving a draft saves it to Gmail, so it needs
 your own Gmail and is not part of the demo mailbox.
 
+Every draft request is logged step by step. Open http://127.0.0.1:5058/observability (or the Observability link at the
+bottom left of the mailbox) to see the list of requests and, for each one, every step with its status, the emails the
+search found, and what went into the prompt or was left out.
+
 ## Reproducing the Milestone 4 results
 
 ```
@@ -33,10 +37,10 @@ python eval/reproduce.py --commands      # prints the commands that produce the 
 python sync/show_trace.py <draft id>     # the step trace of one draft
 ```
 
-The report text is in `docs/m4_report.md`, the tables in `docs/m4_results.md` and the architecture diagram in
-`docs/architecture.png`.
+The Milestone 4 report text is in `docs/m4_report.md`, the tables in `docs/m4_results.md` and the architecture
+diagram in `docs/architecture.png`.
 
-## Running the alpha application
+## Running the application without a container
 
 ### What you need
 - Python 3.10+, macOS or Linux
@@ -46,19 +50,20 @@ The report text is in `docs/m4_report.md`, the tables in `docs/m4_results.md` an
 ### Install
 
 ```
-git clone <repo-url> && cd relationship-email-assistant
+git clone https://github.com/thefner3722/relationship-email-assistant && cd relationship-email-assistant
 pip install -r requirements.txt
-cd sync
 ```
+
+This one file covers the app, the evaluation and the tests.
 
 ### Settings
-Create `sync/.env` (gitignored, never commit it):
+The app and the evaluation read the same settings file, `eval/.env` (gitignored, never commit it):
 
 ```
-OPENAI_API_KEY=sk-...
+cp eval/.env.example eval/.env        # then put your OpenAI key in eval/.env
 ```
 
-The model names and prices are set in `sync/models.py`. Every model call is metered and logged to the database.
+The model names and prices are in that file. Every model call is metered and logged to the database.
 
 ### Option A: try it on the public Enron data (no Gmail needed)
 
@@ -66,7 +71,18 @@ On macOS, double-click `sync/Enron_Demo.command`. It makes a demo copy of the En
 `eval/data/processed/` if needed; your own mail and Gmail are not touched), starts the web app and opens
 `http://127.0.0.1:5058`. Pick a thread and press Draft.
 
-Or from the command line:
+Or start the web app from the command line (checked on a fresh copy of the repository on 22 November 2026):
+
+```
+cd sync
+python3 make_demo_db.py demo.db
+ASSISTANT_DB=demo.db python3 webapp.py --me vince.kaminski@enron.com,j.kaminski@enron.com,vkaminski@aol.com --port 5058
+```
+
+Then open http://127.0.0.1:5058. The mailbox and http://127.0.0.1:5058/observability open without a key; asking for a
+draft needs the key in `eval/.env`.
+
+Or without the browser:
 
 ```
 cd sync
@@ -140,18 +156,18 @@ The database is `assistant.db` in the current folder, or the path in `ASSISTANT_
 The mailbox database, Gmail tokens, `credentials.json` and `.env` are gitignored. Email text goes only to the OpenAI API.
 
 ### Known limitations
-See section 6 of the Milestone 3 report: invented commitments or facts, leakage between contacts,
-instructions written inside an incoming email, and a damaged database if it sits in a cloud-synced folder
-(keep it outside Desktop, Dropbox and iCloud).
+See `docs/m4_report.md`, section 4.3 (what still fails and why): claims the history does not support, commitments nobody asked
+for, drafts longer than the user's own style, and a damaged database if it sits in a cloud-synced folder (keep it
+outside Desktop, Dropbox and iCloud).
 
 ## Running the evaluation (harness)
 
 ### Install
 
 ```
+pip install -r requirements.txt        # from the repository root; the same file as for the app
+cp eval/.env.example eval/.env
 cd eval
-pip install -r requirements.txt
-cp .env.example .env
 ```
 
 ### `.env` setup
@@ -182,9 +198,9 @@ or `cost()` raises rather than silently reporting $0.
 python -m pytest -q
 ```
 
-68 tests across ingest, metrics, the three systems, and the harness — all run
-against fake/mocked model responses, so they check the code itself, not a
-live model.
+Run it from the repository root. On a fresh copy it reports 215 passed and 1 skipped (6 more tests run once
+`sync/enron_eval.db` is built). The tests cover the app and the evaluation, and all run against stand-in models, so
+they check the code itself, not a live model. GitHub runs the same tests and builds the container on every push.
 
 ### Data pipeline
 
@@ -214,8 +230,13 @@ python harness.py --system all --split dev                 # full 70-case run, a
 python harness.py --system all --split dev --report-by bucket  # adds a per-bucket breakdown table
 ```
 
+The exact commands behind every Milestone 4 table are printed by `python eval/reproduce.py --commands`.
+
 Flags:
-- `--system` — `simple`, `layer0`, `oss`, or `all`
+- `--system` — `simple` (M2 no history), `layer0` (M2 full-history baseline), `oss`, `assistant` (M3), `assistant_m2v11` (M4), or `all`
+- `--cases c001,c002` — run only these cases
+- `--workers 5` — run five cases at the same time
+- `--max-usd 8` — stop cleanly when this much is spent; continue with `--resume <timestamp>`
 - `--split` — `dev` (default) or `test` (held out; only run at the very end)
 - `--limit N` — score only the first N dev-split cases, for a cheap sanity check
 - `--judge-runs` / `--judge-max-attempts` — override the default valid-judge-response count and retry budget
