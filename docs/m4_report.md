@@ -103,7 +103,7 @@ python eval/reproduce.py
 python eval/reproduce.py --commands
 ```
 
-- The tests run without a key. ~215 tests on a fresh copy, with stand-in models~
+- The tests run without a key. ~216 tests on a fresh copy, with stand-in models~
 
 ```
 python -m pytest -q
@@ -195,7 +195,7 @@ trace 56f17c799f91  draft 61  started 2026-11-22T00:53:05 UTC
 2. Search test. ~61 cases with 121 needed emails. Scored by how many of the needed emails the search finds~
 3. Safety cases. ~12 cases in four groups: hidden instruction in the email, another contact's secret, empty history, very long thread~
 4. Held-out check. ~35 further cases the prompt was not tuned on, M4 and the M2 baseline only~
-5. Automatic tests. ~215 tests of the code on a fresh copy, run without a key~
+5. Automatic tests. ~216 tests of the code on a fresh copy, run without a key~
 
 - What changed in the tests since Milestone 3, and why:
 
@@ -398,7 +398,7 @@ trace 56f17c799f91  draft 61  started 2026-11-22T00:53:05 UTC
 ### 5.4 Reproducibility checklist
 
 1. Run the system. ~The image builds and the app opens, section 2.2~
-2. Run the tests. ~`python -m pytest -q` reports 215 passed and 1 skipped on a fresh copy, with no key~
+2. Run the tests. ~`python -m pytest -q` reports 216 passed and 1 skipped on a fresh copy, with no key~
 3. Reproduce the reported results. ~`python eval/reproduce.py` rebuilds the tables of section 4.2 from the saved result files, at no cost~
 4. Run the evaluation again. ~`python eval/reproduce.py --commands` prints the commands. Expect the judge score within 0.15 and the hard tests within 2 of 25 cases~
 5. Run the safety cases. ~`python eval/run_safety.py --no-rerank`~
@@ -408,24 +408,25 @@ trace 56f17c799f91  draft 61  started 2026-11-22T00:53:05 UTC
 
 ### 6.1 Demo script
 
-- What is shown, in order, 90 seconds in total. ~Run in the container on the demo mailbox, so no private email is on screen~
+- What is shown, in order, 87 seconds in total. ~Run on the demo mailbox, so no private email is on screen~
 
-| Start | What is shown | What is said |
+| Start | What is shown | What it demonstrates |
 |---|---|---|
 | 0:00 | The app opens on the list of threads | The assistant drafts replies that use the history with each contact |
-| 0:10 | Open a thread and ask for a draft. The draft appears | A draft takes about 2 seconds and costs under 2 cents |
-| 0:25 | Open Context. Add one instruction for this contact and save | The user sees and edits everything the draft is based on |
-| 0:40 | Ask for a change. Accept one edit, reject one | Every edit comes with its reason, and the user decides |
-| 1:00 | Switch thinking on and ask for another draft | More thinking: safer drafts, about 1.5 seconds slower |
-| 1:10 | Use the draft and point to Approve | On approval the app saves a draft in Gmail. It never sends |
+| 0:10 | Open a thread and ask for a draft. The draft appears with its rationale | A draft takes about 2 seconds and costs under 2 cents |
+| 0:24 | Open Context. Add one instruction for this contact and save | The user sees and edits everything the draft is based on |
+| 0:40 | Ask for a change ("Make the tone warmer"). The edit is shown with its reason | Every edit comes with its reason, and the user decides |
+| 0:54 | Switch thinking on and ask whether the draft missed anything | More thinking: safer drafts, about 1.5 seconds slower |
+| 1:06 | Discuss one edit and get alternative wordings | The user can question a single edit |
+| 1:18 | Use the draft. It moves to the reply box, next to Save draft to Gmail | On approval the app saves a draft in Gmail. It never sends |
 
 ### 6.2 Ninety-second screen capture
 
-- One take of the script above, 90 seconds, with voice. ~[to add: file name and date of the recording]~
+- One screen capture of the script above, 87 seconds, no voice. ~Recorded on 23 November 2026. Waiting time was cut, nothing else was changed~
 
 ### 6.3 Public demo video
 
-- [to add: unlisted YouTube link]. ~The link is also at the top of the README, which is the project page~
+- https://youtu.be/H_0A3BR7swM. ~Unlisted. The link is also at the top of the README, which is the project page~
 
 ### 6.4 Public deployment note
 

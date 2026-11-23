@@ -6,7 +6,7 @@ It is evaluated with a custom harness on real Enron correspondence (Vince Kamins
 
 **Status:** Milestone 4 release candidate, AI Engineering track (CIS 5980, Fall 2026)
 
-**Demo video:** [to add: link]
+**Demo video:** https://youtu.be/H_0A3BR7swM (87 seconds)
 
 ## Quick start: run it in a container (Milestone 4)
 
@@ -198,7 +198,7 @@ or `cost()` raises rather than silently reporting $0.
 python -m pytest -q
 ```
 
-Run it from the repository root. On a fresh copy it reports 215 passed and 1 skipped (6 more tests run once
+Run it from the repository root. On a fresh copy it reports 216 passed and 1 skipped (6 more tests run once
 `sync/enron_eval.db` is built). The tests cover the app and the evaluation, and all run against stand-in models, so
 they check the code itself, not a live model. GitHub runs the same tests and builds the container on every push.
 
