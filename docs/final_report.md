@@ -3,7 +3,7 @@
 Dec 6, 2026 · @Thomas Hefner
 CIS 5980 AI Capstone, University of Pennsylvania, Fall 2026
 This is an AI Engineering track project. It is a solo project.
-The repository is https://github.com/thefner3722/relationship-email-assistant (branch main), commit 664c7d0.
+The repository is https://github.com/thefner3722/relationship-email-assistant (branch main), commit 3b83389.
 The demo video is https://youtu.be/H_0A3BR7swM.
 
 ## 1. Abstract
@@ -72,7 +72,7 @@ The value comes from reducing the time required to reconstruct relevant context 
 User flow, end to end:
 
 1. **Sync.** The app syncs the mailbox into the local database. *Gmail, read-only, or the demo mailbox*
-2. **Collect and review context.** The user opens a thread with a contact. The assistant collects the context for that contact from the local database, and the user can read and edit it in the app. *Context: this thread, objectives and instructions, commitments (updated first if there are new emails), summary and memory, relevant earlier emails, uploaded files, rules for all contacts. Everything but the emails is editable*
+2. **Collect and review context.** The user opens a thread with a contact. The assistant collects the context for that contact from the local database, and the user can read and edit it in the app. *Context: this thread, objectives and instructions, commitments (updated from the emails when the user asks), summary and memory, relevant earlier emails, uploaded files, rules for all contacts. Everything but the emails is editable*
 3. **Draft.** The user asks for a draft. The assistant sends the context and the incoming email to the model, and the draft comes back. *Saved with its exact prompt and a step trace*
 4. **Revise.** The user asks for changes, and can accept or reject each edit. *Each edit comes with a reason*
 5. **Approve.** The user approves, and the draft is saved to Gmail as a draft. *The app never sends an email*
