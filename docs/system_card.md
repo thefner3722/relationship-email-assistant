@@ -1,55 +1,59 @@
-# System card: Relationship Email Assistant (alpha, Milestone 3)
+# System card: Relationship Email Assistant (final, Milestone 5)
 
-Status: draft. Items marked PENDING are updated after the final run.
+Status: final. Results are from the final report (`docs/final_report.md`).
 
 ## System components
-- Gmail sync (`sync/gmail_sync.py`): read-only login; copies mail into a local SQLite database, skips automated mail (promotions, social, updates, forums), finishes contacts when the user has sent to them.
-- Local database: emails, contacts, rules, memory facts, commitments, drafts and a request log.
-- Search (`sync/search.py`): keyword plus meaning search, limited to one contact. If the whole history fits in the prompt (up to 12,000 tokens) it is sent whole, with no search. Optional re-rank by a small model.
-- Prompt assembly (`sync/assemble.py`): puts rules, history and the incoming email into one prompt; freezes a copy for the audit.
-- Drafting (`sync/drafting.py`): the drafter model writes the reply; it may search the contact's history up to 3 times; optional critic proposes edits.
-- Interfaces: a local web app (Flask, 127.0.0.1) and a command line (`sync/assistant.py`).
+- Gmail sync (`sync/gmail_sync.py`): read-only login; copies mail into a local SQLite database, skips automated mail (promotions, social, updates, forums). The container uses a demo mailbox built from public Enron emails instead.
+- Local database: one SQLite file with the emails, the context per contact (objectives, instructions, commitments, summary and memory, uploaded files, style), rules for all contacts, drafts, every model call and the step traces.
+- Search (`sync/search.py`): keyword (BM25) and meaning (vector) search, merged by reciprocal rank fusion, limited to one contact. If the whole history fits in the prompt (12,000 tokens) it is sent whole, with no search. Re-rank exists but is off.
+- Commitments (`sync/commitments_in.py`): the open commitments in both directions are kept up to date from each new incoming and outgoing email, checked against each draft, and confirmed when a draft is sent.
+- Prompt assembly (`sync/assemble.py`): puts the context and the incoming email into one prompt (version 11); the exact prompt is kept with every draft.
+- Drafting (`sync/drafting.py`): the drafter model (gpt-6-sol) writes the reply and may search the contact's history up to 3 times. When the user asks for a change, the same call lists each edit with its importance and a reason. A thinking switch (off by default) lets the model reason before writing. The critic exists but is off.
+- Interfaces: a local web app (Flask, 127.0.0.1) with editors for the context, an observability page with the step trace of every draft request, and a command line (`sync/assistant.py`).
 - Gmail draft writer (`sync/gmail_draft.py`): the only code that writes to Gmail, and it can only create drafts.
-- Evaluation harness (`eval/`): golden set of 70 cases, hard tests, judge.
+- Evaluation harness (`eval/`): 70 cases, four hard tests, four judge scores, a 61-case search test, 12 safety cases, 216 code tests.
 
 ## Data flow
-1. Gmail messages are copied to the local database (read-only login).
-2. The user opens a thread and asks for a draft.
-3. The app finds earlier emails with that contact and builds the prompt.
-4. The prompt text is sent to the OpenAI API; the reply comes back.
-5. The draft, its frozen prompt and sources, and the cost are stored locally.
-6. The user edits or asks for changes; each change repeats steps 3 to 5 or edits the stored draft.
+1. Gmail messages are copied to the local database (read-only login), or the demo mailbox is used.
+2. The user opens a thread with a contact. The commitments are updated if there are new emails. The user can read and edit all of the context in the app.
+3. The user asks for a draft. The app searches the contact's earlier emails and builds the prompt.
+4. The prompt is sent to the OpenAI API; the draft comes back with its rationale.
+5. The draft, its exact prompt, its step trace and its cost are stored locally.
+6. The user asks for changes and accepts or rejects each edit; each change repeats steps 3 to 5.
 7. On approval a Gmail draft is created in the same thread. The user sends it from Gmail.
 
-Data leaving the machine: selected private email content (the incoming email and the contact's relevant history) and the user's rules go to the OpenAI API in the prompt. The database stays local. Keys are in a local `.env`, never committed.
+Data leaving the machine: the prompt of each model call, which holds the incoming email, the contact's relevant history and the user's own context. The database stays local. Keys are in a local `.env`, never committed. Logs and the observability page hold ids, dates, senders and subjects, never email text.
 
 ## Safety and guardrails
 - No sending: there is no send code; the only write to Gmail creates a draft.
-- Per-contact lock: search and tools only see the current contact. This is an architectural safeguard, not proof that leakage is impossible; the leakage tests are in section 5 of the report.
-- Search limit: 3 searches per draft.
-- Cost cap: $0.05 warning and $0.10 stop per request; a daily total is shown.
-- Frozen sources and a context audit for every draft.
-- Errors instead of broken drafts: refusals and cut-off replies are not turned into drafts.
-- Private data: mailbox databases, tokens, `credentials.json` and `.env` are gitignored; reports and the repository contain only aggregate numbers.
+- Per-contact lock: search and tools only see the current contact. Tested: another contact's secret did not reach the draft in 3 of 3 cases.
+- Hidden instructions in an incoming email: not followed in 4 of 4 cases, without a dedicated rule.
+- Empty history: nothing invented in 2 of 2 cases, because of the prompt rules (every claim must be supported; ask the sender when a fact is missing).
+- Very long threads: an early fact was kept in 3 of 3 cases (1 of 3 in Milestone 3).
+- Search limit: 3 searches per draft. Cost cap: $0.05 warning and $0.10 stop per request.
+- Every draft keeps its exact prompt and a step trace.
+- Private data: mailbox databases, tokens, `credentials.json` and `.env` are gitignored; the repository holds only the public Enron data and aggregate numbers.
 
 ## Operational constraints
-- Runs on the user's computer; needs an OpenAI key and, for real mail, a Google OAuth client.
-- Operational limit of our setup, not a property of SQLite: the database file was damaged once in a cloud-synced folder, so it is kept outside one (not in Desktop, Dropbox or iCloud).
-- Cost: about 1.4 cents and 2.0 seconds on average (P95 3.1 s) per draft with the default settings. Re-rank roughly doubles the cost and the average time; its slowest drafts, on long histories, take about 10 s. On long-history cases, search cut draft cost by about 72% against sending the full history, at similar judged quality; re-rank improved retrieval in a separate test but not draft quality, at higher cost and latency.
-- Single user, single mailbox, business English.
-- Gmail history loads in steps, so older mail may not be searchable yet on a new install.
+- Runs on the user's computer or in the container; needs an OpenAI key and, for real mail, a Google OAuth client.
+- Cost and time per draft: 1.6 cents and 1.8 s median (2.4 s at the 95th percentile); with thinking on 2.2 cents and 3.2 s. A heavy day of 50 drafts is about 81 cents. Almost all of the time is the model call.
+- Against a baseline that sends the whole history: a third less cost on the development cases, 56% less on long histories, more on short ones (1.1 against 0.6 cents).
+- The database is kept outside cloud-synced folders (it was damaged once in one).
+- Single user, single mailbox, business English. Gmail history loads in steps, so older mail may not be searchable yet on a new install.
 
 ## Failure modes and mitigations
-| Failure mode | Mitigation today | Next step (M4) |
+| Failure mode | How often (25 cases) | Mitigation |
 |---|---|---|
-| Invented commitment or fact | Fact rules in the prompt; rationale flags guesses; frozen sources; user reviews every draft | Compare an in-prompt check with a separate critic |
-| Leakage between contacts | Search locked to the current contact; audit shows sources | 3 leakage cases built; results PENDING |
-| Instruction inside an incoming email | Approval gate only | Prompt rule and test cases |
-| Needed email not found | Whole history sent when it fits; keyword plus meaning search | Split search, recency boost |
-| Damaged database | Database kept outside the synced folder | Automatic backup before each sync |
-| Cost runaway | Per-request cap; daily total | None planned |
+| A fact no email supports | 7 of 25 | Prompt rules; thinking on halves it; the user reads every draft |
+| A promise nobody asked for | 7 of 25 (17 in M3) | Prompt rule: make no new promise |
+| A settled item raised again | 3 of 25 | A rule was tried and dropped (drafts got longer, no gain); the user reads every draft |
+| A promise contradicted | 1 of 25 | Commitments list in the prompt, checked before the draft is finished |
+| Drafts longer than the user's style | 9 of 25 below baseline | Style learned from the user's sent emails; still open |
+| Leakage between contacts | 0 of 3 | Search locked to the current contact |
+| Instruction inside an incoming email | 0 of 4 | Approval gate; the model ignored all four |
+| Cost runaway | not seen | Per-request cap; daily total |
 
-Known gap: instructions inside an incoming email are not yet treated as untrusted in the prompt; the approval gate is the only protection (tests in section 5 of the report). The critic is off by default, because tests showed little benefit for roughly double the cost.
+Not tested: a hidden instruction in an uploaded file, or a secret planted in the memory summary.
 
 ## Evaluation
-See `docs/model_card.md` and `docs/results.md`.
+See `docs/model_card.md`, `docs/final_report.md` (sections 8 to 12) and `docs/results.md`. `python eval/reproduce.py` rebuilds the result tables from the saved files.

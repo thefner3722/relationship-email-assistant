@@ -4,9 +4,13 @@ Per-contact email reply assistant. It reads your Gmail (read-only), drafts repli
 and saves approved drafts as Gmail drafts. **Nothing is ever sent**: no code in this project sends email.
 It is evaluated with a custom harness on real Enron correspondence (Vince Kaminski's mailbox, `maildir/kaminski-v/`).
 
-**Status:** Milestone 4 release candidate, AI Engineering track (CIS 5980, Fall 2026)
+**Status:** final (Milestone 5), AI Engineering track (CIS 5980, Fall 2026)
+
+**Final report:** `docs/final_report.md` (PDF: `docs/final_report.pdf`). Model card: `docs/model_card.md`. System card: `docs/system_card.md`.
 
 **Demo video:** https://youtu.be/H_0A3BR7swM (87 seconds)
+
+![Architecture: user, web app, assistant, OpenAI API, Gmail, Gmail sync, local database, evaluation](docs/architecture_lettered.png)
 
 ## Quick start: run it in a container (Milestone 4)
 
@@ -28,17 +32,16 @@ Every draft request is logged step by step. Open http://127.0.0.1:5058/observabi
 bottom left of the mailbox) to see the list of requests and, for each one, every step with its status, the emails the
 search found, and what went into the prompt or was left out.
 
-## Reproducing the Milestone 4 results
+## Reproducing the results in the final report
 
 ```
 python -m pytest -q                      # the automatic tests, no key needed
-python eval/reproduce.py                 # rebuilds docs/m4_results.md from the saved result files, no model calls
+python eval/reproduce.py                 # rebuilds the result tables (docs/m4_results.md, the tables of the final report, section 9) from the saved result files, no model calls
 python eval/reproduce.py --commands      # prints the commands that produce the result files again (these cost money)
 python sync/show_trace.py <draft id>     # the step trace of one draft
 ```
 
-The Milestone 4 report text is in `docs/m4_report.md`, the tables in `docs/m4_results.md` and the architecture
-diagram in `docs/architecture.png`.
+The final report is `docs/final_report.md`; its tables are rebuilt by the command above. The Milestone 4 report is `docs/m4_report.md`, with its tables in `docs/m4_results.md`. The decision log is `docs/decisions.md`.
 
 ## Running the application without a container
 
@@ -156,7 +159,7 @@ The database is `assistant.db` in the current folder, or the path in `ASSISTANT_
 The mailbox database, Gmail tokens, `credentials.json` and `.env` are gitignored. Email text goes only to the OpenAI API.
 
 ### Known limitations
-See `docs/m4_report.md`, section 4.3 (what still fails and why): claims the history does not support, commitments nobody asked
+See `docs/final_report.md`, section 12 (what fails, why, and when not to use the system): facts the emails do not support, promises nobody asked
 for, drafts longer than the user's own style, and a damaged database if it sits in a cloud-synced folder (keep it
 outside Desktop, Dropbox and iCloud).
 
@@ -230,7 +233,7 @@ python harness.py --system all --split dev                 # full 70-case run, a
 python harness.py --system all --split dev --report-by bucket  # adds a per-bucket breakdown table
 ```
 
-The exact commands behind every Milestone 4 table are printed by `python eval/reproduce.py --commands`.
+The exact commands behind every table in the final report are printed by `python eval/reproduce.py --commands`.
 
 Flags:
 - `--system` — `simple` (M2 no history), `layer0` (M2 full-history baseline), `oss`, `assistant` (M3), `assistant_m2v11` (M4), or `all`

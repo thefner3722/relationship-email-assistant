@@ -14,3 +14,18 @@
 | No send code; approve saves a Gmail draft | The user sends mail themselves | Design |
 | Per-request cost cap ($0.05 warning, $0.10 stop) | Limits cost of a bad request | Design |
 | Database kept outside cloud-synced folders | The file was damaged once in one | Incident, 25 Oct |
+
+## Milestone 4 and 5 (final report, section 6.4)
+
+| Decision | Why | Evidence |
+|---|---|---|
+| Passing the hard tests comes before the judge score | Safer drafts are longer, and longer drafts score lower on style. A wrong fact or promise costs more than a long sentence | M3 scored 4.22 with 24% passing all four; M4 4.20 with 48% |
+| Focus on optimizing the context: search over earlier emails instead of the whole history | Highest quality and lowest cost when the model sees only what it needs | Long histories, 8 held-out cases: same quality, 56% lower cost. Short histories cost more (1.1 against 0.6 cents) |
+| Re-rank off | Finds more needed emails (86% instead of 65%) but drafts are no better, and 13 seconds slower | Search test, 61 cases; 9 timed cases |
+| Search only the current contact's emails | No leakage between contacts | 3 of 3 safety cases |
+| Focus on prompt engineering, 17 versions, v11 kept | Search had found the facts; the model did not use them. In 7 of 7 weak drafts the fact was in the prompt | Judge reasons on the 25 cases |
+| Commitments list kept up to date automatically | Promises are seen even when the email that made them is not found | No contradicted commitment 96%; commitments score 3.89 against 3.67 |
+| Rationale on fresh drafts not added; edit explanations added to the edit call | A rationale in the drafting call lowered the judge score from 4.20 to 3.96 | Prompt test, 25 cases |
+| Thinking available, off by default | 60% pass all four instead of 48%, for 0.6 cents and 1.4 s more per draft | 25 cases, thinking on |
+| No critic | Doubled the cost (1.4 to 2.9 cents), changed 2 of 21 drafts | M3 critic test |
+| Rule against repeating settled items dropped | Drafts got longer with no better score | 25 cases |
