@@ -244,12 +244,15 @@ def test_commitments_can_be_typed_in_edited_and_updated_from_the_emails():
     c, _ = make_app(drafter=drafter)                                    # make_app's commitments model answers: one new commitment, "Send the deck"
     assert c.get("/api/commitments?thread_id=gmail:T1").get_json()["to_them"] == []
     r = c.post("/api/commitments", json={"thread_id": "gmail:T1", "to_them": "- Send the deck by Friday", "to_you": "Confirm the budget"}).get_json()
-    assert r["to_them"] == ["Send the deck by Friday"] and r["to_you"] == ["Confirm the budget"]
+    import re
+    undated = lambda lines: [re.sub(r"^\d{4}-\d{2}-\d{2}  ", "", l) for l in lines]       # each line is shown with the date it was made
+    assert all(re.match(r"^\d{4}-\d{2}-\d{2}  ", l) for l in r["to_them"] + r["to_you"])
+    assert undated(r["to_them"]) == ["Send the deck by Friday"] and undated(r["to_you"]) == ["Confirm the budget"]
     c.post("/api/draft", json={"thread_id": "gmail:T1"})                # typed in today, used for a reply to an earlier email
     prompt = drafter.calls[-1][0] + drafter.calls[-1][1]
     assert "(you owe) Send the deck by Friday" in prompt and "(they owe you) Confirm the budget" in prompt
-    r = c.post("/api/commitments", json={"thread_id": "gmail:T1", "to_them": "", "to_you": "Confirm the budget"}).get_json()
-    assert r["to_them"] == [] and r["to_you"] == ["Confirm the budget"]  # a deleted line is closed
+    r = c.post("/api/commitments", json={"thread_id": "gmail:T1", "to_them": "", "to_you": r["to_you"][0]}).get_json()   # saved back with its date
+    assert r["to_them"] == [] and undated(r["to_you"]) == ["Confirm the budget"]  # a deleted line is closed, a kept line is kept once
     assert [(d["text"], d["side"], d["how"]) for d in r["done"]] == [("Send the deck by Friday", "to them", "removed")]   # and it is in the log
     u = c.post("/api/commitments/update", json={"thread_id": "gmail:T1"}).get_json()
     assert u["stats"]["emails_read"] >= 1 and "to_you" in u               # the reader ran over the contact's emails

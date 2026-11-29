@@ -6,7 +6,7 @@ Status: final. Results are from the final report (`docs/final_report.md`).
 - Gmail sync (`sync/gmail_sync.py`): read-only login; copies mail into a local SQLite database, skips automated mail (promotions, social, updates, forums). The container uses a demo mailbox built from public Enron emails instead.
 - Local database: one SQLite file with the emails, the context per contact (objectives, instructions, commitments, summary and memory, uploaded files, style), rules for all contacts, drafts, every model call and the step traces.
 - Search (`sync/search.py`): keyword (BM25) and meaning (vector) search, merged by reciprocal rank fusion, limited to one contact. If the whole history fits in the prompt (12,000 tokens) it is sent whole, with no search. Re-rank exists but is off.
-- Commitments (`sync/commitments_in.py`): the open commitments in both directions are kept up to date from each new incoming and outgoing email, checked against each draft, and confirmed when a draft is sent.
+- Commitments (`sync/commitments_in.py`): the open commitments in both directions, each with the date of the email that made it. Updated from the contact's emails when the user presses Update from emails (the reader keeps its place, so each press reads only what is new), checked against each draft, and confirmed when a draft is sent.
 - Prompt assembly (`sync/assemble.py`): puts the context and the incoming email into one prompt (version 11); the exact prompt is kept with every draft.
 - Drafting (`sync/drafting.py`): the drafter model (gpt-6-sol) writes the reply and may search the contact's history up to 3 times. When the user asks for a change, the same call lists each edit with its importance and a reason. A thinking switch (off by default) lets the model reason before writing. The critic exists but is off.
 - Interfaces: a local web app (Flask, 127.0.0.1) with editors for the context, an observability page with the step trace of every draft request, and a command line (`sync/assistant.py`).
@@ -15,7 +15,7 @@ Status: final. Results are from the final report (`docs/final_report.md`).
 
 ## Data flow
 1. Gmail messages are copied to the local database (read-only login), or the demo mailbox is used.
-2. The user opens a thread with a contact. The commitments are updated if there are new emails. The user can read and edit all of the context in the app.
+2. The user opens a thread with a contact. The user can read and edit all of the context in the app, and update the commitments from the emails with one press.
 3. The user asks for a draft. The app searches the contact's earlier emails and builds the prompt.
 4. The prompt is sent to the OpenAI API; the draft comes back with its rationale.
 5. The draft, its exact prompt, its step trace and its cost are stored locally.

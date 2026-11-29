@@ -175,7 +175,6 @@ const SHOWN=['memory','contact_rules','commitments','past_emails','past_chats','
 let rows=[],folder='inbox',listOpen=true,openGrp={folders:false},filter='';
 let renderedThread=null,thread=null,V=null,replies={},selDraft={},expanded={},sel={},writingOn={},mailExp={},showRows={},busy=false,confirming=null,showImages=true,pillBusy=false;
 
-let autoCommit=true; try{autoCommit=localStorage.getItem('autoCommit')!=='0'}catch(e){}   // Commitments row: update from the emails when a draft is asked for (on unless switched off); remembered in this browser
 let thinkOn=false; try{thinkOn=localStorage.getItem('think')==='1'}catch(e){}   // the Thinking switch next to Send; remembered in this browser
 async function api(path,body){
   const r=await fetch(path,body===undefined?{}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
@@ -505,8 +504,8 @@ function act(kind,text,last){closeDisc();
       let l=last;
       if(!l){ if(!before.trim()){toast('err','Write something first, or click Draft with assistant.');return}
         const o=await api('/api/own',{thread_id:thread,body:before,email_id}); l={id:o.draft_id} }
-      r=await api('/api/revise',{draft_id:l.id,request:text,current_text:curText,email_id,thinking:thinkOn,auto_commitments:autoCommit});
-    } else r=await api('/api/draft',{thread_id:thread,request:text,email_id,thinking:thinkOn,auto_commitments:autoCommit});
+      r=await api('/api/revise',{draft_id:l.id,request:text,current_text:curText,email_id,thinking:thinkOn});
+    } else r=await api('/api/draft',{thread_id:thread,request:text,email_id,thinking:thinkOn});
     if(r.draft_id){ boxSnap[thread]=before; selDraft[thread]=null; Object.keys(openD).forEach(k=>delete openD[k]); closeDisc() }
     if(r.critic_failed) toast('warn','The critic failed, so this draft was not reviewed.');
     toast('warn',r.notice); toast('warn',r.warning);
@@ -540,8 +539,7 @@ async function peek(q){
       <label>Commitments to them, one per line<textarea id="cthem" rows="3" placeholder="Nothing open. What you have promised them."></textarea></label>
       <label>Commitments to you, one per line<textarea id="cyou" rows="3" placeholder="Nothing open. What they have promised you."></textarea></label>
       <div id="cunclear"></div><div id="cdone"></div>
-      <div class="ra"><button class="b p" id="csave">Save</button><button class="b" id="cupd">Update from emails</button></div><div id="cmsg"></div>
-      <label class="auto"><input type="checkbox" id="cauto"${autoCommit?' checked':''}>Update automatically when I ask for a draft (only if there are new emails with this contact)</label></div></details>`;
+      <div class="ra"><button class="b p" id="csave">Save</button><button class="b" id="cupd">Update from emails</button></div><div id="cmsg"></div></div></details>`;
     const UPL=`<details class="src" id="urow"><summary>${LABEL.uploads}<span class="n" id="un"></span></summary><div class="rules">
       <div id="ulist"></div>
       <div class="ra"><button class="b" id="uadd">Add a file</button><input type="file" id="ufile" accept=".pdf,.txt,.md" style="display:none"><span id="umsg"></span></div>
@@ -580,7 +578,6 @@ async function peek(q){
      // Commitments: shown as stored now. Save keeps your edits; "Update from emails" runs the reader over the new emails with this contact.
      const cmsg=t=>{$('#cmsg').textContent=t}, bl=a=>a.map(x=>'- '+x).join('\n'), cfill=v=>{$('#cthem').value=bl(v.to_them); $('#cyou').value=bl(v.to_you); $('#cunclear').innerHTML=v.unclear.length?'<div class="cbox"><div class="ct">Unclear who owes (move a line into a box above to keep it there)</div><ul>'+v.unclear.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul></div>':''; const dn=v.done||[]; $('#cdone').innerHTML=dn.length?'<details class="clog"><summary>Completed and removed commitments ('+dn.length+')</summary><ul>'+dn.map(x=>'<li><i>'+(x.how==='kept'?'Kept':'Removed by you')+' '+esc(x.closed)+' · '+esc(x.side)+':</i> <s>'+esc(x.text)+'</s></li>').join('')+'</ul></details>':''; const n=v.to_them.length+v.to_you.length+v.unclear.length; $('#cn').textContent=n; $('#crow').classList.toggle('zero',!n)};
      api('/api/commitments?thread_id='+encodeURIComponent(th)).then(cfill).catch(e=>cmsg(e.message));
-     $('#cauto').onchange=()=>{autoCommit=$('#cauto').checked; try{localStorage.setItem('autoCommit',autoCommit?'1':'0')}catch(e){} cmsg(autoCommit?'On: commitments are updated before each draft when there are new emails.':'Off: commitments change only when you save them or click Update from emails.')};
      $('#csave').onclick=async()=>{cmsg('Saving…'); try{cfill(await api('/api/commitments',{thread_id:th,to_them:$('#cthem').value,to_you:$('#cyou').value})); cmsg('Saved. Used from the next draft.')}catch(e){cmsg(e.message)}};
      $('#cupd').onclick=async()=>{cmsg('Reading the new emails with this contact…'); $('#cupd').disabled=true; try{const v=await api('/api/commitments/update',{thread_id:th}); cfill(v); const s=v.stats||{}; cmsg(s.emails_read?('Read '+s.emails_read+' new email'+(s.emails_read===1?'':'s')+': '+s.added+' added, '+s.resolved+' closed. Already saved.'):'No new emails since the last update.')}catch(e){cmsg(e.message)} $('#cupd').disabled=false};
      // Uploads: add a file or remove one. Both take effect at once.

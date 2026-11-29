@@ -895,7 +895,8 @@ def commitments_get(con, my_addresses, thread_id):
     cid, address, name = _contact_of_thread(con, my_addresses, thread_id)
     every = db.commitments_as_of(con, cid, FAR)
     rows = [c for c in every if c["status"] != "resolved"]
-    side = lambda d: [c["text"] for c in rows if c["direction"] == d]
+    # Each line starts with the date of the email (or chat message, upload or edit) that made the commitment, so it can be tracked.
+    side = lambda d: [f"{(c['opened_at'] or '')[:10]}  {c['text']}" for c in rows if c["direction"] == d]
     # The log of commitments that are no longer open, newest first. "kept" = an email (or a sent draft) settled it; "removed" = the user
     # deleted the line in the app, which says nothing about whether it was kept.
     who = {"owed_by_me": "to them", "owed_to_me": "to you", "unknown": "unclear who"}
@@ -926,11 +927,13 @@ def commitments_update(con, ctx, thread_id):
     cid, _, _ = _contact_of_thread(con, ctx.my_addresses, thread_id)
     import commitments_in
     ctx.models.reset()
+    # The user asked for this read, so it gets its own limit, five times a draft's: a whole history is read in one press.
+    # The reader keeps its place, so if the limit is reached the next press continues from there.
+    meter = CostMeter(lambda: ctx.models.spent, ctx.meter.warn_at * 5, ctx.meter.cap * 5)
     try:
-        ctx.meter.check()
-        stats = commitments_in.check_contact(con, cid, ctx.meter.guard(ctx.models.fn("commitments")), ctx.my_addresses)
+        stats = commitments_in.check_contact(con, cid, meter.guard(ctx.models.fn("commitments")), ctx.my_addresses)
     except CostCap as ex:
-        raise DraftError(str(ex) + " The emails were not all read.")
+        raise DraftError(str(ex) + " The emails read so far are kept. Press Update from emails again to continue.")
     except ModelError as ex:
         raise DraftError(f"The model did not return a usable list of commitments: {str(ex)[:200]}")
     except DraftError:
@@ -992,6 +995,7 @@ def _fact_lines(text):
     out = []
     for line in (text or "").splitlines():
         t = re.sub(r"^\s*[-*•]\s*", "", line).strip()
+        t = re.sub(r"^\d{4}-\d{2}-\d{2}\s+", "", t)       # the date shown in front of a commitment is not part of its text
         if t and t not in out:
             out.append(t[:300])
     return out[:60]

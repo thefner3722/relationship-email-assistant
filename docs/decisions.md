@@ -24,7 +24,7 @@
 | Re-rank off | Finds more needed emails (86% instead of 65%) but drafts are no better, and 13 seconds slower | Search test, 61 cases; 9 timed cases |
 | Search only the current contact's emails | No leakage between contacts | 3 of 3 safety cases |
 | Focus on prompt engineering, 17 versions, v11 kept | Search had found the facts; the model did not use them. In 7 of 7 weak drafts the fact was in the prompt | Judge reasons on the 25 cases |
-| Commitments list kept up to date automatically | Promises are seen even when the email that made them is not found | No contradicted commitment 96%; commitments score 3.89 against 3.67 |
+| Commitments list read from the emails, updated when the user asks (an automatic update before each draft was tried and dropped: on a long unread history it used the draft's cost limit before the draft was written) | Promises are seen even when the email that made them is not found | No contradicted commitment 96%; commitments score 3.89 against 3.67 |
 | Rationale on fresh drafts not added; edit explanations added to the edit call | A rationale in the drafting call lowered the judge score from 4.20 to 3.96 | Prompt test, 25 cases |
 | Thinking available, off by default | 60% pass all four instead of 48%, for 0.6 cents and 1.4 s more per draft | 25 cases, thinking on |
 | No critic | Doubled the cost (1.4 to 2.9 cents), changed 2 of 21 drafts | M3 critic test |
