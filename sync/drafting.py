@@ -434,7 +434,7 @@ def _draft_in_session(con, ctx, cid, address, incoming, session_id, request):
                                  before=before, my_addresses=ctx.my_addresses, latest_rules=getattr(ctx, "latest_rules", False))
             tr.step("context", prompt_version=assembled.get("version", "m2"), tokens=assembled.get("tokens"),
                     sections={a["source"]: f"{a['included']} of {a['available']}" for a in assembled.get("audit", []) if a.get("available")})
-            if not fresh:
+            if not fresh and (request or "").strip():      # edit notes only when a change was asked for; a new draft on an empty box is a fresh draft
                 notes["want_edit_notes"] = True
             text = _write(con, ctx, assembled, address, before, notes)
             if notes.get("searches"):

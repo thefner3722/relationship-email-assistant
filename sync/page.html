@@ -423,10 +423,11 @@ function drawAssist(who){
   const D=V.drafts, last=lastDraft(), byId={};D.forEach(d=>byId[d.id]=d);
   D.forEach(x=>{const s=sig(x); if(sigs[x.id]===s) return; sigs[x.id]=s; [crit,expl,picks,ovr,showDiff,openD].forEach(o=>{delete o[x.id]}); Object.keys(disc).forEach(k=>{if(k.startsWith(x.id+':')) delete disc[k]})});
   let chat='', lastTo; const newestModel=D.filter(x=>x.by==='model').pop();
-  V.chat.forEach(m=>{
+  V.chat.forEach((m,mi)=>{
     if(m.role==='draft'){const d=byId[m.id]; if(!d) return;
       if(d.by==='you'||d.by==='user') return;           // your own typing is not a chat event
-      const k=D.findIndex(x=>x.id===d.id), prev=k>0?D[k-1]:null, isLast=last&&d.id===last.id, isNewest=newestModel&&d.id===newestModel.id, isOpen=openD[d.id]!==undefined?openD[d.id]:isNewest;
+      const asked=mi>0&&V.chat[mi-1].role==='user';     // a change was asked for just before this draft; without one it is a fresh draft (Draft with assistant on an empty box) and is shown whole, not as edits
+      const k=D.findIndex(x=>x.id===d.id), prev=(k>0&&asked)?D[k-1]:null, isLast=last&&d.id===last.id, isNewest=newestModel&&d.id===newestModel.id, isOpen=openD[d.id]!==undefined?openD[d.id]:isNewest;
       const toE=V.emails.find(e=>e.id===d.to_email), same=D.filter(x=>x.by==='model'&&x.to_email===d.to_email&&x.id<=d.id), num=same.length;
       const toTxt=toE?`${toE.mine?'your':esc(nm0(toE))+"'s"} email of ${esc(fmtD(toE.sent_at))}`:'the latest email';
       if(d.to_email!==lastTo){lastTo=d.to_email; chat+=`<div class="sep">Replying to ${toE?esc(toE.mine?'your email':nm0(toE)+"'s email")+' of '+esc(fmtD(toE.sent_at)):'the latest email'}</div>`}
