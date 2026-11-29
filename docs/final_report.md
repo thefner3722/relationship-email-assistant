@@ -3,7 +3,7 @@
 Dec 6, 2026 · @Thomas Hefner
 CIS 5980 AI Capstone, University of Pennsylvania, Fall 2026
 This is an AI Engineering track project. It is a solo project.
-The repository is https://github.com/thefner3722/relationship-email-assistant (branch main), commit (see the repository).
+The repository is https://github.com/thefner3722/relationship-email-assistant (branch main), commit 664c7d0.
 The demo video is https://youtu.be/H_0A3BR7swM.
 
 ## 1. Abstract
@@ -472,8 +472,8 @@ The main trade-off is safety against style. To stop the draft inventing facts an
 4. Penn IRB, Guidance for Student Researchers, section on secondary data analysis.
 5. 45 C.F.R. 46.104(d)(4)(i), secondary research for which consent is not required.
 6. OpenAI, "Your data", API documentation. developers.openai.com/api/docs/guides/your-data
-7. OpenAI, gpt-6-sol, model and pricing documentation. platform.openai.com/docs/models
-8. OpenAI, text-embedding-3-small. platform.openai.com/docs/guides/embeddings
+7. OpenAI, gpt-6-sol, model and pricing documentation. developers.openai.com/api/docs/models
+8. OpenAI, text-embedding-3-small model page. developers.openai.com/api/docs/models
 9. Robertson and Zaragoza, The Probabilistic Relevance Framework: BM25 and Beyond, 2009.
 10. Cormack, Clarke and Buettcher, Reciprocal Rank Fusion, SIGIR 2009.
 
