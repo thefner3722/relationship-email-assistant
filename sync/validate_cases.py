@@ -19,15 +19,18 @@ SYS_ALONE = ('You check test cases for an email assistant. Answer with JSON only
 
 
 def words(t):
+    """Set of words of four or more letters in a text."""
     return {w for w in re.findall(r"[a-zåäöA-ZÅÄÖ]{4,}", (t or "").lower())}
 
 
 def body(con, i):
+    """Date, subject and the first 3000 characters of an email's body."""
     r = con.execute("SELECT sent_at, subject, body FROM emails WHERE id=?", (i,)).fetchone()
     return f"[{r['sent_at'][:10]}] {r['subject']}\n{(r['body'] or '')[:3000]}"
 
 
 def parse(text):
+    """Parse the first JSON object in a model answer, or None."""
     m = re.search(r"\{.*\}", text or "", re.S)
     try:
         return json.loads(m.group(0))
@@ -36,6 +39,7 @@ def parse(text):
 
 
 def validate(con, cases, ask):
+    """Ask the model whether each case's expected emails answer its question."""
     rows = []
     for c in cases:
         inc = c["incoming"]
@@ -58,6 +62,7 @@ def validate(con, cases, ask):
 
 
 def main():
+    """Validate the private search cases and print the verdicts."""
     cases = json.load(open(os.path.join(PRIV, "search_cases.json")))
     path = os.path.join(PRIV, "snapshot.db")
     if not os.path.exists(path):

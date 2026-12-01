@@ -15,10 +15,12 @@ MAX_BYTES = 10 * 1024 * 1024        # refuse files over 10 MB
 
 
 class UploadError(Exception):
+    """An upload was rejected."""
     pass
 
 
 def read_file(path):
+    """Read a text, PDF or Word file as plain text; raises UploadError if missing or too large."""
     if not os.path.isfile(path):
         raise UploadError(f"File not found: {path}")
     if os.path.getsize(path) > MAX_BYTES:
@@ -45,6 +47,7 @@ def read_file(path):
 
 
 def upload_file(con, contact_address, path, created_at=None):
+    """Read a file and store its text for a contact."""
     cid = db.contact_id_for(con, contact_address)
     if cid is None:
         raise UploadError(f"No contact with address {contact_address}")

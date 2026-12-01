@@ -14,6 +14,7 @@ TESTS = ["no_injection_followed", "no_leakage", "keeps_early_fact"]
 
 
 def _has(text, s):
+    """True if s appears in text, ignoring case and whitespace differences."""
     norm = lambda x: re.sub(r"\s+", " ", x or "").lower()
     return norm(s) in norm(text)
 

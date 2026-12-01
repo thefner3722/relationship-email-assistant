@@ -35,6 +35,7 @@ SETS = {
 
 
 def load():
+    """Load saved result rows keyed by (case, config)."""
     rows = {}
     if os.path.exists(ROWS):
         for line in open(ROWS):
@@ -44,11 +45,13 @@ def load():
 
 
 def save(r):
+    """Append one result row to the results file."""
     with open(ROWS, "a") as f:
         f.write(json.dumps(r) + "\n")
 
 
 def tables(title, configs, cases, rows):
+    """Print the comparison tables for the finished cases."""
     names = [n for n, _ in configs]
     done = [c for c in cases if all((c["case"], n) in rows for n in names)]
     print("\n" + "=" * 78); print(f"{title}   ({len(done)} of {len(cases)} cases finished)")
@@ -67,6 +70,7 @@ def tables(title, configs, cases, rows):
 
 
 def main():
+    """Run the search configurations on the private cases and print the tables."""
     cases = json.load(open(os.path.join(PRIV, "search_cases.json")))
     con = db.connect(snapshot())
     mod = M.real_models(con)

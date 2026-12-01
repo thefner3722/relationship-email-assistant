@@ -5,6 +5,7 @@ os.chdir(EV)
 os.environ.pop("ASSISTANT_NO_EMBED", None)
 import providers, config
 def fake(provider, model, prompt, *, max_tokens=0, temperature=0, cacheable=False, reasoning_effort=None, **kw):
+    """Stand-in for call_model that returns a fixed draft, so the check runs without an API key."""
     return {"text": "Hi, Friday as planned works for me. Best regards, Vince", "prompt_tokens": 1, "completion_tokens": 1, "latency_s": 0.0, "model": model, "backend": provider}
 providers.call_model = fake
 import harness

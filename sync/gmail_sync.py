@@ -30,6 +30,7 @@ def split_address(text):
 
 
 def real_addresses(items):
+    """Addresses from a header list that contain '@', dropping placeholders."""
     out = []
     for t in items or []:
         name, a = split_address(t)
@@ -39,6 +40,7 @@ def real_addresses(items):
 
 
 def iso_from_ms(ms):
+    """ISO UTC timestamp from epoch milliseconds."""
     return datetime.fromtimestamp(int(ms) / 1000, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
 
 
@@ -137,6 +139,7 @@ NOISE = "-category:promotions -category:social -category:updates -category:forum
 
 
 def _message_dict(m):
+    """Flatten a Gmail API message into a dict of the fields the sync needs."""
     h = {x["name"].lower(): x["value"] for x in m["payload"]["headers"]}
     split = lambda k: [s.strip() for s in re.split(r",(?=(?:[^\"]*\"[^\"]*\")*[^\"]*$)", h.get(k, "")) if s.strip()]
     return dict(id=m["id"], threadId=m["threadId"], internalDate=m["internalDate"], sender=h.get("from"),
@@ -282,6 +285,7 @@ def backfill_html(service, con, sleep=None, say=print):
 
 
 def google_service(credentials_file="credentials.json", token_file="token.json"):
+    """Build an authenticated Gmail API client, running the OAuth flow if no token is saved."""
     from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
     from google_auth_oauthlib.flow import InstalledAppFlow

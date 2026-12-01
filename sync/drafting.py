@@ -36,6 +36,7 @@ class DraftError(Exception):
 
 
 class Ctx:
+    """Settings for one drafting session: models, the user's addresses, search and critic options and the cost meter."""
     def __init__(self, models, my_addresses, retrieve=None, use_search_tool=True, max_rounds=2, max_searches=3,
                  warn_at=0.05, cap=0.10, retriever_factory=None):
         self.models, self.my_addresses = models, [a.lower() for a in my_addresses]
@@ -127,6 +128,7 @@ def parse_answer(text):
 
 
 def clean_body(text):
+    """Strip code fences and a leading Subject line from model output."""
     t = (text or "").strip()
     t = re.sub(r"^```[a-zA-Z]*\n|\n```$", "", t).strip()
     t = re.sub(r"^(subject:.*\n+)", "", t, flags=re.I).strip()
@@ -159,6 +161,7 @@ def apply_edits(text, edits):
 
 
 def _spans(draft, edits):
+    """Non-overlapping (position, edit) pairs for edits whose find text occurs exactly once in the draft."""
     spans = sorted(((draft.index(e["find"]), e) for e in edits if draft.count(e["find"]) == 1), key=lambda x: x[0])
     out, end = [], 0
     for pos, e in spans:
@@ -327,6 +330,7 @@ def _propose(con, ctx, assembled, draft_id, text, notes):
 # ---------------------------------------------------------------- the four things you can do
 
 def _result(con, ctx, draft_id, version, text, notes, edits=()):
+    """Build the dict returned to the caller for a draft version, including pending edits and cost notices."""
     pending = [dict(r) for r in db.draft_edits(con, draft_id, "pending")]
     return {"draft_id": draft_id, "version": version, "body": text, "pending_edits": pending,
             "notice": ctx.meter.notice() if notes.get("capped") else "", "warning": ctx.meter.warning(),
@@ -337,6 +341,7 @@ def _result(con, ctx, draft_id, version, text, notes, edits=()):
 
 
 def _extra(ctx, notes, incoming, before):
+    """Build the extra fields stored with a draft: models, searches, rounds, cost and the incoming email."""
     return {"models": ctx.models.names, "searches": notes.get("searches", []), "incoming": incoming, "rounds": notes.get("rounds", 0),
             "quiet_edits": notes.get("quiet_edits", 0), "cost_usd": ctx.models.spent, "before": before,
             "rationale": notes.get("rationale") or None, "check": notes.get("check") or None, "edit_notes": notes.get("edit_notes") or None}
@@ -365,12 +370,14 @@ class Trace:
         self.con, self.id, self._time, self.t0 = con, uuid.uuid4().hex[:12], time, time.time()
 
     def step(self, name, **detail):
+        """Record one named step with its elapsed time and detail."""
         try:
             db.add_trace_step(self.con, self.id, name, int((self._time.time() - self.t0) * 1000), detail)
         except Exception:
             pass                                   # logging must never break a draft
 
     def link(self, message_id):
+        """Attach this trace to the message it produced."""
         try:
             db.link_trace(self.con, self.id, message_id)
         except Exception:
@@ -409,6 +416,7 @@ def _auto_commitments(con, ctx, cid, address, notes):
 
 
 def _draft_in_session(con, ctx, cid, address, incoming, session_id, request):
+    """Run the full drafting pipeline for one request inside an existing chat session."""
     ctx.models.reset()
     ctx.side_spent = 0.0
     if ctx.retriever_factory:
@@ -468,6 +476,7 @@ using only the context above. If a current draft is shown, the question may be a
 
 
 def _thread_setup(con, ctx, thread_id, email_id=None):
+    """Find the incoming email, contact and chat session for a thread, creating the session if needed."""
     found = incoming_for_thread(con, thread_id, ctx.my_addresses, email_id)
     if not found:
         raise DraftError("There is no email from someone else in this thread to answer.")
@@ -551,6 +560,7 @@ def context_preview(con, ctx, thread_id):
 
 
 def _draft_info(con, draft_id):
+    """The draft message row and its frozen context, or raise DraftError."""
     d = con.execute("SELECT m.*, s.contact_id, s.thread_id FROM chat_messages m JOIN chat_sessions s ON s.id=m.session_id "
                     "WHERE m.id=? AND m.is_draft=1", (draft_id,)).fetchone()
     if d is None:
@@ -803,11 +813,13 @@ def split_rules(text):
 
 
 def join_rules(objectives, instructions):
+    """Combine objectives and instructions into one rules text with their headings."""
     obj, ins = (objectives or "").strip(), (instructions or "").strip()
     return "\n\n".join(x for x in ((OBJ_HEAD + "\n" + obj) if obj else "", (INS_HEAD + "\n" + ins) if ins else "") if x)
 
 
 def _contact_of_thread(con, my_addresses, thread_id):
+    """The contact id, address and name of the other party in a thread."""
     found = incoming_for_thread(con, thread_id, my_addresses)
     if not found:
         raise DraftError("There is no email from someone else in this thread, so there is no contact to set this for.")
@@ -816,6 +828,7 @@ def _contact_of_thread(con, my_addresses, thread_id):
 
 
 def rules_get(con, my_addresses, thread_id):
+    """Objectives and instructions set for the contact of a thread."""
     cid, address, name = _contact_of_thread(con, my_addresses, thread_id)
     obj, ins = split_rules(db.contact_rules(con, cid))
     return {"address": address, "name": name or "", "objectives": obj, "instructions": ins}
@@ -892,6 +905,7 @@ SIDES = {"to_them": "owed_by_me", "to_you": "owed_to_me"}
 
 
 def commitments_get(con, my_addresses, thread_id):
+    """Open commitments for the contact of a thread, as dated lines in both directions."""
     cid, address, name = _contact_of_thread(con, my_addresses, thread_id)
     every = db.commitments_as_of(con, cid, FAR)
     rows = [c for c in every if c["status"] != "resolved"]
@@ -907,6 +921,7 @@ def commitments_get(con, my_addresses, thread_id):
 
 
 def commitments_set(con, my_addresses, thread_id, to_them="", to_you=""):
+    """Replace the typed commitment lists for the contact of a thread."""
     cid, _, _ = _contact_of_thread(con, my_addresses, thread_id)
     now = db._now()
     for key, text in (("to_them", to_them), ("to_you", to_you)):
@@ -948,12 +963,14 @@ def commitments_update(con, ctx, thread_id):
 # CONTACT", place 5 of 8. Reading and storing existed since M3 (uploads_in.py) but only from the command line. Adding and removing take
 # effect at once (there is nothing to edit, so no Save step). Removing retires the file from today; it is not erased.
 def uploads_get(con, my_addresses, thread_id):
+    """Files uploaded for the contact of a thread."""
     cid, address, name = _contact_of_thread(con, my_addresses, thread_id)
     return {"address": address, "name": name or "",
             "files": [{"id": u["id"], "filename": u["filename"], "chars": len(u["text"] or ""), "added": (u["created_at"] or "")[:10]} for u in db.uploads(con, cid)]}
 
 
 def uploads_add(con, my_addresses, thread_id, filename, data):
+    """Store an uploaded file for the contact of a thread."""
     import os, tempfile, uploads_in
     cid, _, _ = _contact_of_thread(con, my_addresses, thread_id)
     name = os.path.basename(filename or "").strip() or "file"
@@ -979,6 +996,7 @@ def uploads_add(con, my_addresses, thread_id, filename, data):
 
 
 def uploads_remove(con, my_addresses, thread_id, upload_id):
+    """Remove an uploaded file from the contact of a thread."""
     cid, _, _ = _contact_of_thread(con, my_addresses, thread_id)
     if not any(u["id"] == int(upload_id) for u in db.uploads(con, cid)):
         raise DraftError("That file is not in this contact's uploads.")
@@ -992,6 +1010,7 @@ def uploads_remove(con, my_addresses, thread_id, upload_id):
 # the Context pop-over. Saving compares the lines with what is stored: a line that is gone is retired from today (not erased, so an older
 # draft's record still holds), a new line is added with today's date. "Suggest facts" proposes lines to add; nothing is saved by it.
 def _fact_lines(text):
+    """Split typed text into clean fact lines, dropping bullets and leading dates."""
     out = []
     for line in (text or "").splitlines():
         t = re.sub(r"^\s*[-*•]\s*", "", line).strip()
@@ -1007,6 +1026,7 @@ SUM_PREFIX = "Summary: "
 
 
 def memory_get(con, my_addresses, thread_id):
+    """The summary and remembered facts for the contact of a thread."""
     cid, address, name = _contact_of_thread(con, my_addresses, thread_id)
     rows = [f["fact"] for f in db.memory_facts(con, cid)]
     summary = next((f[len(SUM_PREFIX):] for f in rows if f.startswith(SUM_PREFIX)), "")
@@ -1015,6 +1035,7 @@ def memory_get(con, my_addresses, thread_id):
 
 
 def memory_set(con, my_addresses, thread_id, text, summary=""):
+    """Replace the remembered facts and summary for the contact of a thread."""
     cid, _, _ = _contact_of_thread(con, my_addresses, thread_id)
     want = [t for t in _fact_lines(text) if not t.startswith(SUM_PREFIX)]
     summary = " ".join(str(summary or "").split())[:1500]
@@ -1076,10 +1097,12 @@ def memory_suggest(con, ctx, thread_id, current="", limit=40):
 # "Generate writing style" makes one model call over the user's own latest sent emails and proposes style instructions; the user edits
 # and saves them as part of the global rules. Nothing is saved by the generate call.
 def global_get(con):
+    """The global rules text."""
     return {"text": db.global_rules(con)}
 
 
 def global_set(con, text):
+    """Replace the global rules text."""
     db.set_global_rules(con, str(text or "").strip()[:8000])
     return global_get(con)
 

@@ -14,7 +14,6 @@ Also here: CostMeter, the $0.05 warning and $0.10 hard cap for one draft request
 import os
 import json
 import db
-import search as search_mod
 
 CHARS_PER_TOKEN = 4
 DEFAULT_BUDGETS = {          # in tokens (a guess of 4 characters per token)
@@ -295,6 +294,7 @@ the email body: no subject line and no notes inside it.
 
 
 def est_tokens(text):
+    """Rough token count for a text, from its character length."""
     return (len(text) + CHARS_PER_TOKEN - 1) // CHARS_PER_TOKEN
 
 
@@ -317,6 +317,7 @@ def _fit(items, budget_chars, newest_first=False):
 
 
 def _snip(text, n=240):
+    """One-line preview of a text, cut to n characters."""
     t = " ".join((text or "").split())
     return t[:n] + ("…" if len(t) > n else "")
 
@@ -329,6 +330,7 @@ def _mark(items, kept_n, newest_first=False):
 
 
 def _email_item(con, e, my_addresses=()):
+    """Compact dict for one email (title, meta line, preview) used in the context lists."""
     s = _sender(con, e["id"])
     mine = any(a.lower() in s.lower() for a in my_addresses)
     who = "You" if mine else (s.split("<")[0].strip() or s)
@@ -337,6 +339,7 @@ def _email_item(con, e, my_addresses=()):
 
 
 def _sender(con, email_id):
+    """Display string for the sender of an email, 'Name <address>' or the address alone."""
     r = con.execute("SELECT address, name FROM participants WHERE email_id=? AND role='from'", (email_id,)).fetchone()
     if not r:
         return "?"
@@ -344,6 +347,7 @@ def _sender(con, email_id):
 
 
 def _fmt_email(con, e, my_addresses=()):
+    """Format one email for the prompt, with the body cut at EMAIL_CAP."""
     body = (e["body"] or "").strip()
     cut = len(body) > EMAIL_CAP
     s = _sender(con, e["id"])
@@ -543,20 +547,25 @@ class CostMeter:
 
     @property
     def spent(self):
+        """Money spent so far on this request, in USD."""
         return self.cost_fn()
 
     @property
     def warned(self):
+        """True once spending has passed the warning level."""
         return self.spent >= self.warn_at
 
     def check(self):
+        """Raise CostCap if spending has reached the cap."""
         if self.spent >= self.cap:
             raise CostCap(self.NOTICE.format(cap=self.cap))
 
     def notice(self):
+        """Text shown to the user when a draft was stopped at the cap."""
         return self.NOTICE.format(cap=self.cap)
 
     def warning(self):
+        """Text shown to the user when spending passed the warning level."""
         return self.WARNING.format(warn=self.warn_at) if self.warned else ""
 
     def guard(self, call_model):

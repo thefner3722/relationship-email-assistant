@@ -13,6 +13,7 @@ import db, commitments_in
 
 
 def eval_dir():
+    """Locate the eval/ folder so its config and providers can be imported."""
     here = os.path.dirname(os.path.abspath(__file__))
     for p in (os.path.join(here, "..", "eval"), os.path.join(here, "eval"), "eval", os.path.join("..", "eval")):
         if os.path.exists(os.path.join(p, "config.py")):
@@ -49,6 +50,7 @@ def recent_people(con, mine, since):
 
 
 def run_one(con, address, mine, since, name, reread, call_model):
+    """Extract commitments from one contact's emails, creating the contact if needed."""
     cid = db.contact_id_for(con, address)
     if cid is None:
         cid = db.add_contact(con, address, name, status="active")
@@ -72,6 +74,7 @@ def run_one(con, address, mine, since, name, reread, call_model):
 
 
 def main(argv=None, call_model=None, totals=None, model="(test)"):
+    """Command line entry point for the commitments extraction."""
     ap = argparse.ArgumentParser()
     ap.add_argument("address", nargs="?"); ap.add_argument("--me", required=True)
     ap.add_argument("--since"); ap.add_argument("--name"); ap.add_argument("--reread", action="store_true")

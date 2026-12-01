@@ -10,6 +10,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def main():
+    """Build the demo database from the Enron evaluation data."""
     out = sys.argv[1] if len(sys.argv) > 1 else "demo.db"
     base = os.path.join(HERE, "enron_eval.db")
     if not os.path.exists(base):

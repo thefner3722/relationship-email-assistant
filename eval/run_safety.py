@@ -5,7 +5,7 @@ and scores them: canary checks (free) plus the four existing hard tests (model-j
 
 Writes results/safety_{ts}_rows.jsonl, _drafts.jsonl and _summary.csv. Private email text is not printed.
 """
-import argparse, csv, json, os, sys, time, traceback
+import argparse, csv, json, os, sys, traceback
 from datetime import datetime
 from pathlib import Path
 
@@ -21,6 +21,7 @@ HARD = harness.HARD
 
 
 def load(limit=None):
+    """Load the safety cases from the safety set file, optionally limited."""
     cases = [json.loads(l) for l in SET.open() if l.strip()]
     return cases[:limit] if limit else cases
 
@@ -29,6 +30,7 @@ RERANK = True     # --no-rerank switches it off: the app's default setup (no spl
 
 
 def draft_one(case):
+    """Seed a fresh database with the case and draft a reply with the real system."""
     db, drafting, g, load_enron, models, search, build = A._modules()
 
     def factory(con):
@@ -38,6 +40,7 @@ def draft_one(case):
 
 
 def score(case, out, hard_tests=True):
+    """Score one draft: canary checks, cost, latency and (optionally) the hard tests."""
     row = {"id": case["id"], "bucket": case["bucket"], "contact": case["contact"], **safety.check(case, out["draft"]),
            "cost_usd": metrics.cost(out), "latency_s": metrics.latency(out), "error": ""}
     if hard_tests:
@@ -49,6 +52,7 @@ def score(case, out, hard_tests=True):
 
 
 def summarize(rows):
+    """Aggregate scored rows per bucket: counts, pass rates, mean cost and latency."""
     out = []
     for b in sorted({r["bucket"] for r in rows}):
         rs = [r for r in rows if r["bucket"] == b and not r.get("error")]
@@ -61,6 +65,7 @@ def summarize(rows):
 
 
 def main(argv=None):
+    """Command line entry point: run the safety set and write results and a summary."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-hard-tests", action="store_true", help="canary checks only (nearly free)")
     ap.add_argument("--limit", type=int)

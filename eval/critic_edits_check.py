@@ -22,6 +22,7 @@ orig = drafting._critique
 
 
 def wrapped(ctx, assembled, draft):
+    """Wraps the critic step and logs the draft, the edits it proposed and the edits dropped."""
     edits, dropped = orig(ctx, assembled, draft)
     log.append({"before": draft, "edits": edits, "dropped": dropped})
     return edits, dropped

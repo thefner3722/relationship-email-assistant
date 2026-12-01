@@ -11,7 +11,7 @@ hard tests), so an exact match is only possible from the saved files.
 
 RUNS below is the single list of which result files make up each row. Change it there when a new final run replaces an old one.
 """
-import argparse, csv, json, statistics, sys
+import argparse, csv, statistics, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -57,11 +57,13 @@ def load(run):
 
 
 def percentile(values, q):
+    """Nearest-rank percentile q (0 to 1) of a list of values."""
     s = sorted(values)
     return s[min(len(s) - 1, max(0, int(round(q * (len(s) - 1)))))] if s else float("nan")
 
 
 def summarise(run):
+    """Summarise one saved run: case count, hard-test pass rates, judge score, cost and latency."""
     rows = load(run)
     out = {"label": run["label"], "n": len(rows), "votes": run["votes"], "judge_runs": run["judge_runs"], "thinking": run["thinking"]}
     for k in HARD:
@@ -95,6 +97,7 @@ def heldout_table():
 
 
 def table(head, rows):
+    """Render a header and rows as a Markdown table."""
     return "\n".join(["| " + " | ".join(head) + " |", "|" + "|".join("---" for _ in head) + "|"] + ["| " + " | ".join(r) + " |" for r in rows])
 
 
@@ -125,6 +128,7 @@ def frontier_svg(sums):
 
 
 def commands():
+    """Print the harness commands that would regenerate the result files (these call the models)."""
     env = 'HARD_TEST_VOTES={v} GEN_REASONING_EFFORT={t} python harness.py --system {s} --split dev --cases {c} --judge-runs {j} --max-usd 8 --workers 5'
     print("# Run from the eval/ folder. Each line calls the models (about 20 US cents per case, mostly the judge).")
     print("# Models come from eval/.env: GEN_MODEL (drafter) and JUDGE_MODEL (hard tests and judge). The golden set and its dev/test split")
@@ -144,6 +148,7 @@ def commands():
 
 
 def main():
+    """Command line entry point: rebuild the result tables from the saved result files."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--commands", action="store_true", help="print the commands that produce the result files again (these cost money)")
     a = ap.parse_args()

@@ -14,6 +14,7 @@ import db
 
 
 def render(steps):
+    """Render trace steps as text, one line per step."""
     if not steps:
         return "No trace found."
     lines = [f"trace {steps[0]['trace_id']}  draft {steps[0]['draft_id']}  started {steps[0]['at']} UTC"]

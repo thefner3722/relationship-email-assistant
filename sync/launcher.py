@@ -51,6 +51,7 @@ def watch_code():
 
 
 def main():
+    """Start the background Gmail sync and the web app together."""
     os.chdir(HERE)
     sys.path.insert(0, HERE)
     import db, drafting, webapp

@@ -39,6 +39,7 @@ BATCH = 15
 
 
 class ModelError(Exception):
+    """The model did not return usable JSON."""
     pass
 
 
@@ -59,11 +60,13 @@ def ask_json(call_model, system, user):
 
 
 def _open_list(con, contact_id):
+    """All unresolved commitments for a contact."""
     rows = db.commitments_as_of(con, contact_id, "9999-12-31T00:00:00")
     return [r for r in rows if r["status"] != "resolved"]
 
 
 def _fmt_open(rows):
+    """Format open commitments as numbered lines for the prompt."""
     return "\n".join(f"[{r['id']}] ({r['direction']}, {r['status'] if 'status' in r.keys() else 'draft'}) {r['text']}" for r in rows) or "(none)"
 
 
@@ -121,6 +124,7 @@ def check_contact(con, contact_id, call_model, my_addresses):
 
 
 def _draft(con, draft_message_id):
+    """Fetch a draft chat message by id, or raise if it is not a draft."""
     r = con.execute("SELECT * FROM chat_messages WHERE id=? AND is_draft=1", (draft_message_id,)).fetchone()
     if r is None:
         raise ValueError("Not a draft")

@@ -13,7 +13,7 @@ Everything searches only the contact's pool (sender, recipient or CC) and only e
 The embedding function and the model are passed in, so tests run without them:
   embed(list_of_texts) -> list_of_vectors        call_model(system, user) -> text
 """
-import json, math, re, time
+import math, re, time
 from collections import Counter
 import numpy as np
 import db
@@ -27,6 +27,7 @@ SNIPPET = 500             # characters of each email shown to the re-ranker
 
 
 def tokens(text):
+    """Lower-cased word tokens of a text, without stop words."""
     return [t for t in TOKEN.findall((text or "").lower()) if t not in STOP and len(t) > 1]
 
 
@@ -36,6 +37,7 @@ def doc_text(e):
 
 
 def _brief(e):
+    """Short dict (id, date, subject) for an email row."""
     return {"email_id": e["id"], "sent_at": e["sent_at"], "subject": e["subject"]}
 
 
@@ -71,10 +73,12 @@ def search_keyword(con, address, query, k=20, before=None, pool=None):
 # ---------------------------------------------------------------- meaning (vector)
 
 def _blob(vec):
+    """Pack a float vector as bytes for storage."""
     return np.asarray(vec, dtype=np.float32).tobytes()
 
 
 def _vec(blob):
+    """Unpack a stored vector back to a float32 array."""
     return np.frombuffer(blob, dtype=np.float32)
 
 
@@ -170,6 +174,7 @@ def split_query(call_model, text):
 
 
 def _brief_from(r):
+    """Short dict (id, date, subject) for a result row."""
     return {"email_id": r["email_id"], "sent_at": r["sent_at"], "subject": r["subject"]}
 
 
@@ -340,6 +345,7 @@ def ask_with_search(con, address, question, call_model, embed=None, embed_model=
 # ---------------------------------------------------------------- command line
 
 def _main():
+    """Command line entry point: search one contact's emails."""
     import argparse, os, sys
     ap = argparse.ArgumentParser(description="Search one contact's emails.")
     ap.add_argument("contact"); ap.add_argument("query")

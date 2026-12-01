@@ -13,6 +13,7 @@ PREFIX = re.compile(r"^\s*((re|fw|fwd)\s*:\s*)+", re.I)
 
 
 def thread_key(subject):
+    """Normalised subject used to group Enron emails into threads."""
     s = PREFIX.sub("", subject or "").strip().lower()
     s = re.sub(r"\s+", " ", s)
     return s or None
@@ -53,6 +54,7 @@ def assign_threads(msgs):
 
 
 def load(con, path):
+    """Load Enron messages from a JSONL file into the database; returns (loaded, skipped)."""
     rows, skipped = {}, 0
     with open(path, encoding="utf-8") as f:
         for line in f:

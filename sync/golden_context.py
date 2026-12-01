@@ -35,6 +35,7 @@ def copy_db(path):
 
 
 def contact_rule_text(profile):
+    """Compose a contact's rules text from a golden-set context profile."""
     parts = [profile.get("standing_instructions", "").strip()]
     if profile.get("style_guide"):
         parts.append("Style: " + profile["style_guide"].strip())

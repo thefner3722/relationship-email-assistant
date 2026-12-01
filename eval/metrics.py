@@ -319,6 +319,7 @@ _FACT_CACHE: dict = {}
 
 
 def _prompt_key(prompt: str) -> str:
+    """Stable cache key for a prompt: its SHA-256 hash."""
     return hashlib.sha256(prompt.encode()).hexdigest()
 
 
@@ -413,6 +414,7 @@ def valid_judge_response(resp, applicable: dict) -> bool:
 
 
 def _median(xs):
+    """Median of a list of numbers."""
     xs = sorted(xs)
     n = len(xs)
     return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2

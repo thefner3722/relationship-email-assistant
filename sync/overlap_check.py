@@ -4,12 +4,13 @@ For every needed email in private/search_cases.json: found by keyword only, by m
 (what the AI would actually see, same rules as search_check.py). Also how many of the ~15 emails shown are the same
 in both lists. Search only: costs almost nothing.
 """
-import json, os, sys
+import json, os
 import db, models as M, search
 import search_check as SC
 
 
 def main():
+    """Compare keyword and vector search hits on the private search cases."""
     cases = json.load(open(os.path.join(SC.PRIV, "search_cases.json")))
     con = db.connect(SC.snapshot())
     mod = M.real_models(con)

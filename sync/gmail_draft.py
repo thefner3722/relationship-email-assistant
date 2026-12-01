@@ -35,11 +35,13 @@ def compose_service(credentials_file="credentials.json", token_file="token_compo
 
 
 def reply_subject(subject):
+    """Prefix a subject with 'Re: ' unless it already has a reply prefix."""
     s = (subject or "").strip()
     return s if s.lower().startswith(("re:", "sv:")) else "Re: " + s
 
 
 def build_raw(to, subject, body):
+    """Build a base64url-encoded RFC 822 message for the Gmail API."""
     m = EmailMessage()
     m["To"] = to
     m["Subject"] = subject

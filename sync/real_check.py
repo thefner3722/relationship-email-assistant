@@ -14,6 +14,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 
 
 def find(*parts):
+    """First existing path among the candidate locations for the given parts."""
     for base in (os.path.join(HERE, ".."), HERE, "."):
         p = os.path.abspath(os.path.join(base, *parts))
         if os.path.exists(p):
@@ -22,6 +23,7 @@ def find(*parts):
 
 
 def eval_db():
+    """Path to the Enron evaluation database, building it once if missing."""
     out = os.path.join(HERE, "enron_eval.db")
     if not os.path.exists(out):
         print("Building enron_eval.db (one time)…")
@@ -30,17 +32,20 @@ def eval_db():
 
 
 def my_addresses(case):
+    """The user's addresses in a golden case: senders of sent mail and recipients of received mail."""
     return sorted({m["from"].lower() for m in case["history"] if m.get("direction") == "sent"} |
                   {a.lower() for m in case["history"] if m.get("direction") == "received" for a in m.get("to", [])})
 
 
 def fake_models(con):
+    """Models that return a fixed draft at zero cost, for running without a key."""
     def call(system, user):
         return {"text": "Hi,\n\nThanks for your note. I will get back to you shortly.\n\nBest", "prompt_tokens": 100, "completion_tokens": 20, "usd": 0.0}
     return M.Models(con, {r: {"name": "fake", "call": call} for r in M.ROLES})
 
 
 def run_case(case, path, fake):
+    """Draft a reply for one golden case on a fresh copy of the database."""
     con = g.copy_db(path)
     g.apply_case(con, case)
     inc = case["incoming"]
@@ -57,6 +62,7 @@ def run_case(case, path, fake):
 
 
 def main():
+    """Run selected golden cases with the real or fake models."""
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
     fake = "--fake" in sys.argv
     ids = args or ["c001", "c002"]

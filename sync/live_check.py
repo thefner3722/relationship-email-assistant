@@ -12,6 +12,7 @@ RESULTS = []
 
 
 def check(name, fn):
+    """Run one named check, print pass or fail with timing, and return the result."""
     t0 = time.time()
     try:
         ok, sample = fn()
@@ -22,6 +23,7 @@ def check(name, fn):
 
 
 def edits_between(a, b):
+    """Word-level differences between two texts, as (tag, before, after) tuples."""
     x, y = a.split(), b.split()
     out = []
     for tag, i1, i2, j1, j2 in difflib.SequenceMatcher(None, x, y).get_opcodes():
@@ -31,6 +33,7 @@ def edits_between(a, b):
 
 
 def setup(cid, fake, cases, path):
+    """Prepare a database, context and thread for a golden case."""
     import golden_context as g, load_enron, models as M
     case = cases[cid]
     con = g.copy_db(path); g.apply_case(con, case)
@@ -44,6 +47,7 @@ def setup(cid, fake, cases, path):
 
 
 def main():
+    """Run the live checks against the real or fake models."""
     fake = "--fake" in sys.argv
     cases = {c["id"]: c for c in map(json.loads, open(R.find("eval", "data", "golden_set.jsonl")))}
     path = R.eval_db()

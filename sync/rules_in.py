@@ -12,10 +12,12 @@ import db
 
 
 class RulesError(Exception):
+    """A rules command was given bad input."""
     pass
 
 
 def _text(value):
+    """The rules text itself, or the contents of a file when the value starts with '@'."""
     if value.startswith("@"):
         path = value[1:]
         if not os.path.isfile(path):
@@ -28,6 +30,7 @@ def _text(value):
 
 
 def set_contact(con, contact_address, value, effective_from=None):
+    """Set a contact's rules from text or a file."""
     cid = db.contact_id_for(con, contact_address)
     if cid is None:
         raise RulesError(f"No contact with address {contact_address}")
@@ -35,10 +38,12 @@ def set_contact(con, contact_address, value, effective_from=None):
 
 
 def set_global(con, value, effective_from=None):
+    """Set the global rules from text or a file."""
     db.set_global_rules(con, _text(value), effective_from)
 
 
 def show_contact(con, contact_address):
+    """A contact's current rules text."""
     cid = db.contact_id_for(con, contact_address)
     if cid is None:
         raise RulesError(f"No contact with address {contact_address}")

@@ -13,6 +13,7 @@ MERGES = [("kevin.moore@enron.com", "g..moore@enron.com"),
 
 
 def build(messages, contacts, out="enron_eval.db"):
+    """Build the Enron evaluation database from the processed messages and contacts files."""
     if os.path.exists(out):
         os.remove(out)
     con = db.connect(out)

@@ -188,6 +188,7 @@ def default_path():
 
 
 def connect(path=":memory:"):
+    """Open the SQLite database (WAL mode for files) and create the schema if needed."""
     con = sqlite3.connect(path, timeout=30)
     con.row_factory = sqlite3.Row
     if path != ":memory:":
@@ -198,10 +199,12 @@ def connect(path=":memory:"):
 
 
 def _norm(addr):
+    """Normalise an email address: strip and lower-case."""
     return addr.strip().lower()
 
 
 def _now():
+    """Current UTC time as an ISO string without timezone suffix."""
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S")
 
 
@@ -227,28 +230,33 @@ def add_address(con, contact_id, address, name=None):
 
 
 def addresses(con, contact_id):
+    """All addresses of a contact, in insertion order."""
     return [r["address"] for r in con.execute(
         "SELECT address FROM contact_addresses WHERE contact_id=? ORDER BY id", (contact_id,))]
 
 
 def contact_id_for(con, address):
+    """Contact id for an address, or None."""
     row = con.execute("SELECT contact_id FROM contact_addresses WHERE address=?", (_norm(address),)).fetchone()
     return row["contact_id"] if row else None
 
 
 def set_contact_rules(con, contact_id, rules, effective_from=None):
+    """Store a new version of a contact's rules, effective from now unless given."""
     con.execute("INSERT INTO rule_versions (contact_id, text, effective_from) VALUES (?,?,?)",
                 (contact_id, rules, effective_from or _now()))
     con.commit()
 
 
 def set_global_rules(con, rules, effective_from=None):
+    """Store a new version of the global rules, effective from now unless given."""
     con.execute("INSERT INTO rule_versions (contact_id, text, effective_from) VALUES (NULL,?,?)",
                 (rules, effective_from or _now()))
     con.commit()
 
 
 def _rules_as_of(con, contact_id, at):
+    """The rules text (contact or global) that was in force at a given time."""
     sql = "SELECT text FROM rule_versions WHERE contact_id IS ?"
     args = [contact_id]
     if at is not None:
@@ -264,6 +272,7 @@ def contact_rules(con, contact_id, at=None):
 
 
 def global_rules(con, at=None):
+    """The global rules in force now, or at the given time."""
     return _rules_as_of(con, None, at)
 
 
@@ -303,6 +312,7 @@ def contact_pool(con, address, before=None):
 
 
 def thread(con, thread_id, before=None):
+    """All emails in a thread, oldest first, optionally only those sent before a time."""
     sql = "SELECT * FROM emails WHERE thread_id = ?"
     args = [thread_id]
     if before is not None:
@@ -327,6 +337,7 @@ def start_session(con, contact_id, thread_id=None):
 
 
 def add_chat(con, session_id, role, content, created_at=None, is_draft=False, prompt_copy=None):
+    """Insert a chat message (optionally a draft) into a session and return its id."""
     cur = con.execute("INSERT INTO chat_messages (session_id, role, content, is_draft, prompt_copy, created_at) VALUES (?,?,?,?,?,?)",
                       (session_id, role, content, int(is_draft), prompt_copy, created_at or _now()))
     con.commit()
@@ -334,6 +345,7 @@ def add_chat(con, session_id, role, content, created_at=None, is_draft=False, pr
 
 
 def chat_messages(con, session_id):
+    """All messages of a chat session, in order."""
     return con.execute("SELECT * FROM chat_messages WHERE session_id=? ORDER BY id", (session_id,)).fetchall()
 
 
@@ -349,6 +361,7 @@ def past_chats(con, contact_id, before=None):
 
 
 def add_upload(con, contact_id, filename, text, created_at=None):
+    """Store an uploaded file's text for a contact and return its id."""
     cur = con.execute("INSERT INTO uploads (contact_id, filename, text, created_at) VALUES (?,?,?,?)",
                       (contact_id, filename, text, created_at or _now()))
     con.commit()
@@ -412,6 +425,7 @@ def erase_memory_fact(con, fact_id):
 
 
 def _source_date(con, email_id, chat_message_id, upload_id):
+    """The date of the email, chat message or upload a commitment event points to."""
     for table, col, key in (("emails", "sent_at", email_id), ("chat_messages", "created_at", chat_message_id),
                             ("uploads", "created_at", upload_id)):
         if key is not None:
@@ -425,6 +439,7 @@ def commitments_marker(con, contact_id):
 
 
 def set_commitments_marker(con, contact_id, at=None):
+    """Record when a contact's emails were last read for commitments."""
     con.execute("UPDATE contacts SET commitments_checked_at=? WHERE id=?", (at or _now(), contact_id))
     con.commit()
 
@@ -455,12 +470,14 @@ def add_commitment(con, contact_id, text, opened_email_id=None, direction="owed_
 
 
 def mark_pending(con, commitment_id, at):
+    """Mark an open commitment as pending from the given time."""
     con.execute("UPDATE commitments SET pending_at = ? WHERE id = ? AND resolved_at IS NULL", (at, commitment_id))
     con.commit()
 
 
 def resolve_commitment(con, commitment_id, resolved_email_id=None, resolved_chat_message_id=None,
                        resolved_upload_id=None, resolved_at=None):
+    """Mark a commitment resolved, dated by its source email, chat message, upload or an explicit time."""
     at = _source_date(con, resolved_email_id, resolved_chat_message_id, resolved_upload_id) or resolved_at
     if at is None:
         raise ValueError("resolving needs a source or a date")
@@ -500,32 +517,34 @@ def list_drafts(con, session_id):
 
 
 def approve_draft(con, message_id):
+    """Mark a draft as approved by the user."""
     con.execute("UPDATE chat_messages SET approved=1 WHERE id=? AND is_draft=1", (message_id,))
     con.commit()
 
 
 def log_request(con, kind, model=None, input_tokens=None, output_tokens=None, latency_ms=None,
                 cost_usd=None, error=None, message_id=None):
+    """Append one model request (tokens, latency, cost, error) to the request log."""
     con.execute("INSERT INTO request_log (message_id, kind, model, input_tokens, output_tokens, latency_ms, cost_usd, error, created_at) "
                 "VALUES (?,?,?,?,?,?,?,?,?)", (message_id, kind, model, input_tokens, output_tokens, latency_ms, cost_usd, error, _now()))
     con.commit()
 
 
 def add_trace_step(con, trace_id, step, ms, detail):
-    import json
+    """Append one step of a draft trace with its timing and detail."""
     con.execute("INSERT INTO trace_steps (trace_id, step, ms, detail, created_at) VALUES (?,?,?,?,?)",
                 (trace_id, step, ms, json.dumps(detail, ensure_ascii=False, default=str), _now()))
     con.commit()
 
 
 def link_trace(con, trace_id, message_id):
+    """Attach a finished trace to the draft message it produced."""
     con.execute("UPDATE trace_steps SET message_id=? WHERE trace_id=?", (message_id, trace_id))
     con.commit()
 
 
 def trace_steps(con, message_id=None):
     """The steps of the request that produced one draft, in order. Without a draft id: the steps of the latest request."""
-    import json
     if message_id is None:
         row = con.execute("SELECT trace_id FROM trace_steps ORDER BY id DESC LIMIT 1").fetchone()
         rows = con.execute("SELECT * FROM trace_steps WHERE trace_id=? ORDER BY id", (row["trace_id"],)).fetchall() if row else []
@@ -537,7 +556,6 @@ def trace_steps(con, message_id=None):
 
 def trace_by_id(con, trace_id):
     """All steps of one draft request, in order (the observability page)."""
-    import json
     rows = con.execute("SELECT * FROM trace_steps WHERE trace_id=? ORDER BY id", (trace_id,)).fetchall()
     return [{"trace_id": r["trace_id"], "draft_id": r["message_id"], "step": r["step"], "ms": r["ms"], "at": r["created_at"],
              "detail": json.loads(r["detail"] or "{}")} for r in rows]
@@ -569,6 +587,7 @@ def add_draft_edits(con, draft_id, edits):
 
 
 def draft_edits(con, draft_id, status=None):
+    """Edits proposed for a draft, in position order, optionally filtered by status."""
     sql, args = "SELECT * FROM draft_edits WHERE draft_id=?", [draft_id]
     if status:
         sql += " AND status=?"; args.append(status)
@@ -576,6 +595,7 @@ def draft_edits(con, draft_id, status=None):
 
 
 def set_edit_status(con, edit_id, status):
+    """Set an edit's status (pending, accepted, rejected)."""
     con.execute("UPDATE draft_edits SET status=? WHERE id=?", (status, edit_id))
     con.commit()
 
@@ -594,6 +614,7 @@ def set_email_html(con, source, message_id, html):
 
 
 def email_html(con, email_id):
+    """The stored HTML body of an email, or None."""
     r = con.execute("SELECT html FROM email_html WHERE email_id=?", (email_id,)).fetchone()
     return (r["html"] or None) if r else None
 
@@ -618,6 +639,7 @@ def set_label_members(con, label_id, message_ids):
 
 
 def add_email_labels(con, source, message_id, label_ids):
+    """Attach Gmail label ids to an email, ignoring duplicates."""
     r = con.execute("SELECT id FROM emails WHERE source=? AND message_id=?", (source, message_id)).fetchone()
     if r:
         con.executemany("INSERT OR IGNORE INTO email_labels (email_id, label_id) VALUES (?,?)", [(r["id"], l) for l in label_ids])
@@ -625,11 +647,13 @@ def add_email_labels(con, source, message_id, label_ids):
 
 
 def save_gmail_draft(con, message_id, gmail_draft_id):
+    """Remember the Gmail draft id created for a message."""
     con.execute("INSERT OR REPLACE INTO draft_gmail (message_id, gmail_draft_id, created_at) VALUES (?,?,?)",
                 (message_id, gmail_draft_id, _now()))
     con.commit()
 
 
 def gmail_draft_for(con, message_id):
+    """The Gmail draft id saved for a message, or None."""
     r = con.execute("SELECT gmail_draft_id FROM draft_gmail WHERE message_id=?", (message_id,)).fetchone()
     return r["gmail_draft_id"] if r else None

@@ -36,6 +36,7 @@ OLLAMA_URL = os.environ.get("OLLAMA_URL", "http://localhost:11434")
 
 
 def _int(var, default):
+    """Read an integer setting from the environment, or return the default."""
     raw = os.environ.get(var, "").strip()
     return int(raw) if raw else default
 
@@ -66,6 +67,7 @@ JUDGE_REASONING_EFFORT = os.environ.get("JUDGE_REASONING_EFFORT") or None  # Ope
 # Ollama models are always $0 and need no price line.
 
 def _parse_price(var):
+    """Read a 'input,output' price pair (USD per million tokens) from the environment, or None."""
     raw = os.environ.get(var, "").strip()
     if not raw:
         return None

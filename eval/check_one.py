@@ -15,6 +15,7 @@ db, drafting, *_ = A._modules()
 seen = []
 orig = drafting.parse_answer
 def wrapped(text):
+    """Wraps drafting.parse_answer and records every parsed answer for inspection."""
     out = orig(text); seen.append(out); return out
 drafting.parse_answer = wrapped
 out = []

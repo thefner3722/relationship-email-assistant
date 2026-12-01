@@ -51,6 +51,7 @@ SUMMARY_COLUMNS = [
 
 
 def load_cases(split: str, limit: int | None) -> list[dict]:
+    """Load the golden cases whose contact belongs to the given split (dev or test), optionally limited."""
     splits = json.load(SPLITS.open())
     keep = set(splits[split])
     cases = [json.loads(l) for l in GOLDEN.open() if l.strip()]
@@ -155,6 +156,7 @@ def score_one(system: str, case: dict, *, draft_fn, call_fn, judge_runs: int,
 
 
 def error_row(system: str, case: dict, exc: Exception) -> dict:
+    """Build a result row for a case whose run raised an exception."""
     return {"id": case["id"], "system": system, "bucket": case.get("bucket", ""),
             "contact": case["contact"], "error": f"{type(exc).__name__}: {exc}"}
 
@@ -270,6 +272,7 @@ def run_system(system: str, cases: list[dict], ts: str, *, draft_fn=None, call_f
 
 
 def write_rows(path: Path, rows: list[dict]):
+    """Write result rows to a CSV, with the union of all keys as the header."""
     keys = []
     for r in rows:
         for k in r:
@@ -321,6 +324,7 @@ def append_summary(summaries: list[dict]):
 
 
 def fmt(v):
+    """Format one summary value for the console table."""
     if v == "N/A" or v is None:
         return "N/A"
     if isinstance(v, float):
@@ -329,6 +333,7 @@ def fmt(v):
 
 
 def print_table(summaries: list[dict]):
+    """Print the summary rows as an aligned text table."""
     cols = [c for c in SUMMARY_COLUMNS if c not in ("ts", "mean_prompt_tokens")]
     if all(s.get("ref_judge_overall") == "N/A" for s in summaries):
         cols.remove("ref_judge_overall")
@@ -354,6 +359,7 @@ def summarize_by(field: str, system: str, rows: list[dict], ts: str) -> list[dic
 
 
 def main(argv=None):
+    """Command line entry point: run one or all systems on a split and write results and summaries."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--system", required=True, choices=list(SYSTEMS) + ["all"])
     ap.add_argument("--split", default="dev", choices=["dev", "test"])

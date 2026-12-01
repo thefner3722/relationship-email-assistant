@@ -5,7 +5,7 @@ and with --rerank also both + model re-rank) using the incoming email as the que
 Works on a private snapshot copy of assistant.db (private/check_copy.db), so the app and your real database are never touched.
 Cost: a few cents of embeddings the first time (cached in the copy), plus one small model call per case with --rerank.
 """
-import json, os, shutil, sqlite3, sys, time
+import json, os, shutil, sqlite3, sys
 import assemble, db, models as M, search
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -17,6 +17,7 @@ CONFIGS = [("keyword", dict(keyword=True, vector=False)),
 
 
 def snapshot():
+    """Path to the private snapshot of the mailbox, copied once from the live database."""
     dst = os.path.join(PRIV, "snapshot.db")
     if not os.path.exists(dst):
         print("Making a private copy of assistant.db (one time, about a minute)…")
@@ -42,6 +43,7 @@ def seen_by_ai(con, ids, before):
 
 
 def threads_of(con, group):
+    """Thread ids of a group of emails."""
     return {con.execute("SELECT thread_id FROM emails WHERE id=?", (g["id"],)).fetchone()[0] for g in group}
 
 
@@ -49,6 +51,7 @@ CONTACT = [None]
 
 
 def main():
+    """Run the private search cases and print how many expected emails were found."""
     use_rerank = "--no-rerank" not in sys.argv
     cases = json.load(open(os.path.join(PRIV, "search_cases.json")))
     con = db.connect(snapshot())

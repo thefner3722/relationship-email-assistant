@@ -4,7 +4,6 @@ Audit   exactly what the model was given for a draft (the frozen copy saved with
 Gate    nothing reaches Gmail until you approve. Approving creates a Gmail draft; the email is never sent from here.
         Rejecting saves nothing to Gmail.
 """
-import json
 import db, gmail_draft, commitments_in, drafting
 from assemble import render_audit
 from models import totals_for_message
@@ -12,6 +11,7 @@ from drafting import DraftError
 
 
 def audit_data(con, draft_id):
+    """Everything stored about a draft: frozen context, totals, trace and edits."""
     d, frozen = drafting._draft_info(con, draft_id)
     if not frozen.get("user"):
         raise DraftError("This draft has no saved context.")
@@ -26,6 +26,7 @@ def audit_data(con, draft_id):
 
 
 def audit_text(con, draft_id, full=False):
+    """Human-readable audit of a draft, short or full."""
     a = audit_data(con, draft_id)
     t = a["totals"]
     edited = " (made by you or from accepted edits; the cost includes the draft it came from)" if a["frozen"].get("edited_by") or a["frozen"].get("accepted_edits") else ""
@@ -111,6 +112,7 @@ def trace_summary(con, trace_id, steps=None):
 
 
 def trace_summaries(con, limit=200):
+    """Summaries of the most recent traces."""
     return [trace_summary(con, tid) for tid in db.trace_ids(con, limit)]
 
 

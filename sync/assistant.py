@@ -19,6 +19,7 @@ from drafting import DraftError
 
 
 def my_addresses(a):
+    """The user's own addresses from --me or ASSISTANT_ME, lower-cased; exits with a message if none."""
     raw = a.me or os.environ.get("ASSISTANT_ME", "")
     out = [x.strip().lower() for x in raw.split(",") if x.strip()]
     if not out:
@@ -28,6 +29,7 @@ def my_addresses(a):
 
 
 def make_ctx(con, a):
+    """Build the drafting context (models, addresses, search and critic settings) from the parsed arguments."""
     from models import real_models
     models = real_models(con)
     ctx = drafting.Ctx(models, my_addresses(a), use_search_tool=not a.no_search_tool, max_rounds=2 if a.critic else 0,
@@ -36,6 +38,7 @@ def make_ctx(con, a):
 
 
 def show_result(r, edits_hint=True):
+    """Print a draft result with its notice, warning and pending edits."""
     print(f"\nDRAFT {r['draft_id']} (version {r['version']})\n{'-' * 60}\n{r['body']}\n{'-' * 60}")
     if r.get("notice"):
         print("NOTICE:", r["notice"])
@@ -58,6 +61,7 @@ def show_result(r, edits_hint=True):
 
 
 def main(argv=None):
+    """Command line entry point for drafting and revising from the terminal."""
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--me", help="your email addresses, comma separated")
     ap.add_argument("--no-search-tool", action="store_true", help="the model may not search while drafting")

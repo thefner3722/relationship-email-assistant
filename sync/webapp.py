@@ -267,6 +267,7 @@ def create_app(db_path, ctx_factory, gmail_factory, my_addresses, status_fn=None
 
 
 def main():
+    """Command line entry point: start the web app."""
     ap = argparse.ArgumentParser()
     ap.add_argument("--me", help="your email addresses, comma separated")
     ap.add_argument("--port", type=int, default=5057)

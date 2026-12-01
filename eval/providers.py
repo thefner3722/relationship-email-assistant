@@ -19,6 +19,7 @@ _clients = {}
 
 
 def _openai(model, prompt, max_tokens, temperature, cacheable=False, reasoning_effort=None):
+    """Call an OpenAI chat model and return text, token counts, latency and model name."""
     # cacheable is accepted for interface symmetry but unused here --
     # OpenAI's API caches long, repeated prompt prefixes automatically,
     # with no explicit opt-in required.
@@ -56,6 +57,7 @@ def _openai(model, prompt, max_tokens, temperature, cacheable=False, reasoning_e
 
 
 def _anthropic(model, prompt, max_tokens, temperature, cacheable=False, reasoning_effort=None):
+    """Call an Anthropic model and return text, token counts, latency and model name."""
     # reasoning_effort is accepted for interface symmetry but unused --
     # Claude's adaptive-thinking models are not confirmed to accept this
     # parameter shape; see providers.py's module note before wiring one in.
@@ -95,6 +97,7 @@ def _anthropic(model, prompt, max_tokens, temperature, cacheable=False, reasonin
 
 
 def _openrouter(model, prompt, max_tokens, temperature, cacheable=False, reasoning_effort=None):
+    """Call a model through OpenRouter's chat endpoint."""
     # cacheable and reasoning_effort are accepted for interface symmetry
     # but unused -- this simple adapter has no support for either.
     if not config.OPENROUTER_API_KEY:
@@ -111,6 +114,7 @@ def _openrouter(model, prompt, max_tokens, temperature, cacheable=False, reasoni
 
 
 def _ollama(model, prompt, max_tokens, temperature, cacheable=False, reasoning_effort=None):
+    """Call a local Ollama model over HTTP."""
     # cacheable and reasoning_effort are accepted for interface symmetry
     # but unused -- a local model has neither to opt into.
     body = json.dumps({"model": model, "prompt": prompt, "stream": False,
@@ -127,6 +131,7 @@ ADAPTERS = {"openai": _openai, "anthropic": _anthropic,
 
 
 def ollama_up() -> bool:
+    """True if a local Ollama server answers."""
     try:
         urllib.request.urlopen(config.OLLAMA_URL + "/api/tags", timeout=2)
         return True
@@ -140,6 +145,7 @@ SPENT = {"usd": 0.0}      # dollars spent by this process, every call included (
 def call_model(provider: str, model: str, prompt: str, *, max_tokens: int,
                temperature: float, cacheable: bool = False,
                reasoning_effort: str = None) -> dict:
+    """Send one prompt to the named provider and model. Returns a dict with text, prompt_tokens, completion_tokens, latency_s, model and backend."""
     if provider not in ADAPTERS:
         raise ValueError(f"unknown provider {provider!r}; one of {sorted(ADAPTERS)}")
     if not model:

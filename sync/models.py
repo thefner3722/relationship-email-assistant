@@ -18,6 +18,7 @@ ROLES = ("drafter", "critic", "commitments", "rerank")
 
 
 class Models:
+    """The model roles (draft, judge, commitments, embed) and the running cost of calls made through them."""
     def __init__(self, con, roles, embed=None, embed_model=None):
         self.con, self.roles = con, roles
         self.embed, self.embed_model = embed, embed_model
@@ -30,6 +31,7 @@ class Models:
 
     @property
     def names(self):
+        """Model name per role, for display and logging."""
         return {r: v["name"] for r, v in self.roles.items()}
 
     def fn(self, role):
@@ -66,6 +68,7 @@ class Models:
             self.con.commit()
 
     def totals(self):
+        """Token and cost totals across all calls so far."""
         return {"calls": self.calls, "usd": self.spent}
 
 

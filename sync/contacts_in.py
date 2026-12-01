@@ -18,16 +18,19 @@ import db
 
 
 class ContactError(Exception):
+    """A contact command was given bad input."""
     pass
 
 
 def add(con, address, name=None):
+    """Add a contact by address; raises ContactError if the address is not an email address."""
     if not address or "@" not in address:
         raise ContactError(f"'{address}' is not an email address")
     return db.add_contact(con, address, name=name)
 
 
 def add_address(con, contact_address, new_address, name=None):
+    """Add another address to an existing contact."""
     cid = db.contact_id_for(con, contact_address)
     if cid is None:
         raise ContactError(f"No contact with address {contact_address}")
@@ -170,6 +173,7 @@ def expire_provisional(con, days=7, now=None):
 
 
 def listing(con):
+    """All active contacts as (id, name, addresses) tuples."""
     out = []
     for c in con.execute("SELECT * FROM contacts WHERE status='active' ORDER BY id"):
         out.append((c["id"], c["name"], db.addresses(con, c["id"])))
@@ -177,6 +181,7 @@ def listing(con):
 
 
 def delete(con, address, confirm=False):
+    """Delete a contact by address; requires confirm=True."""
     cid = db.contact_id_for(con, address)
     if cid is None:
         raise ContactError(f"No contact with address {address}")

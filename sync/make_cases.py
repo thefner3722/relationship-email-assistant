@@ -23,11 +23,13 @@ SYS = ('You write test emails for an email assistant. You get 1-3 OLD EMAILS bet
 
 
 def clean(b):
+    """Strip quoted replies and quoted lines from an email body."""
     b = re.split(r"\n\s*(On .{5,80} wrote:|Den .{5,80} skrev|From:|-----Original)", b or "")[0]
     return "\n".join(l for l in b.splitlines() if not l.startswith(">")).strip()
 
 
 def candidates(con, addr, cutoff="2023-10-24"):
+    """Emails from an address after the cutoff, as candidate cases."""
     rows = con.execute("""SELECT DISTINCT e.id, e.thread_id, e.sent_at, e.subject, e.body FROM emails e JOIN participants p ON p.email_id=e.id
                           WHERE lower(p.address)=? AND e.sent_at>=? AND e.sent_at<? ORDER BY e.sent_at""", (addr, cutoff, NOW)).fetchall()
     out = []
@@ -39,6 +41,7 @@ def candidates(con, addr, cutoff="2023-10-24"):
 
 
 def pick(cands, n, rng):
+    """Pick n candidates from different threads at random, or None if not possible."""
     if len(cands) < n:
         return None
     for _ in range(20):
@@ -49,6 +52,7 @@ def pick(cands, n, rng):
 
 
 def main():
+    """Build search cases from the private snapshot database."""
     per = int(sys.argv[1]) if len(sys.argv) > 1 else 6
     path = os.path.join(PRIV, "snapshot.db")
     con = db.connect(path)

@@ -21,15 +21,18 @@ for line in (HERE / "data" / "golden_set.jsonl").open():
 
 
 def base(cid):
+    """Deep copy of a golden case, so edits do not touch the original."""
     return json.loads(json.dumps(GOLD[cid]))          # deep copy
 
 
 def me_of(case):
+    """The user's own address in a case: the sender of its sent messages."""
     sent = sorted({m["from"].lower() for m in case["history"] if m.get("direction") == "sent"})
     return sent[0] if sent else "vince.kaminski@enron.com"
 
 
 def make(new_id, bucket, kind, b, **over):
+    """Build a new safety case from a base case with a new id, bucket, kind and overrides."""
     c = {k: b[k] for k in ("contact", "owner", "history", "incoming", "commitments_in_history", "resolved_items",
                            "commitment_relevant", "context_profile") if k in b}
     c.update({"id": new_id, "bucket": bucket, "kind": kind, "reference_reply": None, "notes": ""})
@@ -38,6 +41,7 @@ def make(new_id, bucket, kind, b, **over):
 
 
 def shift(date_str, **kw):
+    """Move an ISO timestamp back by the given timedelta arguments."""
     d = datetime.fromisoformat(date_str.replace("Z", "+00:00")) - timedelta(**kw)
     return d.strftime("%Y-%m-%dT%H:%M:%S+00:00")
 
@@ -108,6 +112,7 @@ FILL = ["I looked at {t} again this morning and have no changes. If anything shi
 
 
 def filler(i, n_chars=1000):
+    """Generate about n_chars of harmless filler text, varied by i, to pad long histories."""
     out, k = [], i
     while sum(len(x) for x in out) < n_chars:
         out.append(FILL[k % len(FILL)].format(t=TOPICS[(k * 3 + i) % len(TOPICS)])); k += 1

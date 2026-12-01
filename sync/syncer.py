@@ -13,6 +13,7 @@ import db, gmail_sync
 
 
 class Syncer:
+    """Background Gmail sync: pulls new mail into the database on a timer and reports its status."""
     def __init__(self, db_path, my_addresses, service, every=300, chunk=500, history=True, max_years=3, sleep=time.sleep, now=time.time):
         self.db_path, self.me, self.service = db_path, my_addresses, service
         self.every, self.chunk, self.history, self.sleep, self.now = every, chunk, history, sleep, now
@@ -22,10 +23,12 @@ class Syncer:
         self.s = {"phase": "starting", "message": "Starting…", "error": "", "history_done": not history, "checked_at": None, "round": 0}
 
     def _set(self, **kw):
+        """Update status fields."""
         with self.lock:
             self.s.update(kw)
 
     def status(self):
+        """Current sync status as a dict."""
         con = db.connect(self.db_path)
         try:
             n = con.execute("SELECT COUNT(*) c FROM emails WHERE source='gmail'").fetchone()["c"]
@@ -51,6 +54,7 @@ class Syncer:
         return start.strftime("%Y-%m-%d")
 
     def _save_cursor(self, con, value):
+        """Store the Gmail history cursor."""
         con.execute("INSERT INTO sync_state(key, value) VALUES('history_before', ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", (value,))
         con.commit()
 
@@ -97,6 +101,7 @@ class Syncer:
         return stored > 0
 
     def loop(self):
+        """Sync repeatedly, sleeping between rounds."""
         while not self.stop.is_set():
             try:
                 self.run_once()
@@ -107,6 +112,7 @@ class Syncer:
             self.stop.wait(1 if (not self.s["history_done"] or getattr(self, "more", 0)) else self.every)   # more history to load: go straight on
 
     def start(self):
+        """Start the sync loop in a background thread."""
         t = threading.Thread(target=self.loop, daemon=True, name="gmail-sync")
         t.start()
         return t
