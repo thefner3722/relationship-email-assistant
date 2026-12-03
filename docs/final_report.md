@@ -4,7 +4,7 @@ Dec 6, 2026 · @Thomas Hefner
 CIS 5980 AI Capstone, University of Pennsylvania, Fall 2026
 This is an AI Engineering track project. It is a solo project.
 The repository is https://github.com/thefner3722/relationship-email-assistant, commit f935c8b on main.
-The demo video is https://youtu.be/H_0A3BR7swM.
+The demo video is https://youtu.be/rxpTtkovByw.
 
 ## 1. Abstract
 
@@ -20,18 +20,25 @@ The remaining weakness is the model stating facts the emails do not support (7 o
 
 - A working assistant that drafts replies from the history with a contact, with the context visible and editable in the app, and nothing sent without approval. It runs in a container with a demo mailbox or on the user's own Gmail.
 - It gives the same quality and safety as a baseline that gets the whole history, at a third less cost on the development cases and 56% less on long histories, which is what it is built for. With thinking on, 60% of drafts pass all four hard tests against 44% for the baseline.
-- An evaluation of 70 cases, four hard tests, four judge scores, search and safety tests and 216 code tests, rerun with one command.
+- An evaluation of 60 cases, four hard tests, four judge scores, search and safety tests and 216 code tests, rerun with one command.
 
 ### 2.2 Next steps
 
-1. Quality on long histories, starting with commitments. That is where the system is meant to win and where the evidence is thinnest.
-2. Cut the fixed prompt cost, so short histories stop costing more than the baseline.
-3. More long-history held-out cases; 8 is too few.
-4. Fabrication still fails in 7 of 25 cases. Try a cheaper check step on fresh drafts than thinking.
-5. For users who write short emails, learn a length target from their sent emails.
-6. Harder red-team cases, such as an instruction hidden in an uploaded file.
-7. Run the 20 reserved test contacts.
+Short term, confirm the cost saving and cut cost:
 
+1. Use the M2 baseline prompt for short histories and the tuned prompt for long ones: same quality and safety at lower cost.
+2. 50 test cases, long histories first, from the 20 reserved contacts. The 56% saving rests on 8 cases.
+
+Mid term, raise quality to a 4.5 judge score and 90% of drafts passing all four hard tests:
+
+3. Faster, cheaper test runs. A run costs about $10 and takes an hour, and tuning needs many consistent runs.
+4. Keep developing the prompt against invented facts and unasked promises (7 of 25 each), so that nothing has to be checked at run time.
+5. Improve the tests: more cases and clearer pass rules.
+
+Later, widen the testing and the product:
+
+6. Harder red-team cases, other mailboxes, and an evaluation on real Gmail.
+7. Stretch goals not started: competitive analysis, user interviews, inbox triage.
 
 ## 3. Introduction and problem framing
 
@@ -123,7 +130,7 @@ User flow, end to end:
   - Each case is a point where Kaminski had to reply
   - Six groups: routine, stale item, buried commitment, long history (15 cases each), wrong sender and red team (5 each)
   - A case sees only the emails dated before its incoming email
-- 25 cases were used to tune the prompt. The other 35 are the held-out check
+- 25 cases were used to tune the prompt, 35 are the held-out check, and 10 were not run
 - Two more sets: 12 safety cases, and a search test of 61 emails, each needing 1 to 3 earlier emails
 
 ### 5.4 Limitations
@@ -132,7 +139,7 @@ User flow, end to end:
 - One mailbox owner, who writes very short emails
 - No attachments, and some messages were removed at employees' request
 - No single correct reply; Kaminski's real reply is a tone reference only
-- No evaluation on Gmail; the slice planned in the M2 data card was not built
+- Not evaluated on real Gmail; the slice planned in the M2 data card was not built
 
 ### 5.5 Licensing and privacy
 
@@ -353,8 +360,10 @@ Judge scores, 1 to 5. Average of two runs; overall is the mean of the four:
 |---|---|---|---|---|---|
 | Long (8) | M2 baseline | 7 of 8 | 4.31 | 3.7 c | 2.1 s |
 | Long (8) | M4 | 6 of 8 | 4.16 | 1.6 c | 3.4 s |
+| Long (8) | M4 vs M2 baseline | -1 case | -0.15 | -56% | +1.3 s |
 | Short (27) | M2 baseline | 17 of 27 | 4.20 | 0.6 c | 1.1 s |
 | Short (27) | M4 | 17 of 27 | 4.10 | 1.1 c | 1.4 s |
+| Short (27) | M4 vs M2 baseline | 0 | -0.10 | +77% | +0.3 s |
 
 - Long histories, what the filtering is for: the same quality within noise, at 56% lower cost. Only 8 long cases, so this is an early result.
 - On short histories the quality is the same, but M4 costs more (1.1 vs 0.6 c) because its fixed prompt is longer than the whole history.
@@ -454,7 +463,7 @@ The main trade-off is safety against style. To stop the draft inventing facts an
 ### 12.3 Limits of the evidence
 
 - 25 tuned cases and 35 held-out, only 8 with a long history. Only large effects can be shown.
-- One user, one company, emails from 1999 to 2002. Never run on real Gmail.
+- One user, one company, emails from 1999 to 2002. Not evaluated on real Gmail.
 - The commitments update, edit explanations and memory were not measured.
 
 ### 12.4 When not to use it
