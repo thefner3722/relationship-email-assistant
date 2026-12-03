@@ -3,7 +3,7 @@
 Dec 6, 2026 · @Thomas Hefner
 CIS 5980 AI Capstone, University of Pennsylvania, Fall 2026
 This is an AI Engineering track project. It is a solo project.
-The repository is https://github.com/thefner3722/relationship-email-assistant, commit f935c8b on main.
+The repository is https://github.com/thefner3722/relationship-email-assistant, commit d4b964f on main.
 The demo video is https://youtu.be/rxpTtkovByw.
 
 ## 1. Abstract

@@ -8,7 +8,7 @@ It is evaluated with a custom harness on real Enron correspondence (Vince Kamins
 
 **Final report:** `docs/final_report.md` (PDF: `docs/final_report.pdf`). Model card: `docs/model_card.md`. System card: `docs/system_card.md`.
 
-**Demo video:** https://youtu.be/H_0A3BR7swM (87 seconds)
+**Demo video:** https://youtu.be/rxpTtkovByw (80 seconds: one thread that works, one known failure)
 
 ![Architecture: user, web app, assistant, OpenAI API, Gmail, Gmail sync, local database, evaluation](docs/architecture_lettered.png)
 
